@@ -7,7 +7,7 @@ import {
   Router,
   NavigationEnd,
 } from '@angular/router';
-import { isPlatformBrowser } from '@angular/common';
+import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import { PLATFORM_ID, inject } from '@angular/core';
 
 import { MatToolbarModule } from '@angular/material/toolbar';
@@ -565,6 +565,7 @@ export class App {
   year = new Date().getFullYear();
   categories = signal<Category[]>([]);
   private readonly platformId = inject(PLATFORM_ID);
+  private readonly document = inject(DOCUMENT);
 
   constructor(
     private products: ProductService,
@@ -576,23 +577,42 @@ export class App {
       this.categories.set(cats);
     });
 
-    // Reset scroll position after every successful navigation
     this.router.events
-      this.router.events
-        .pipe(
-          filter(
-            (event): event is NavigationEnd =>
-              event instanceof NavigationEnd,
-          ),
-        )
-        .subscribe(() => {
-          if (isPlatformBrowser(this.platformId)) {
-            requestAnimationFrame(() => {
-              document.body.scrollTop = 0;
-              document.documentElement.scrollTop = 0;
-            });
-          }
-        });
+      .pipe(
+        filter(
+          (event): event is NavigationEnd =>
+            event instanceof NavigationEnd,
+        ),
+      )
+      .subscribe((event) => {
+        this.updateCanonicalUrl(event.urlAfterRedirects);
+
+        if (isPlatformBrowser(this.platformId)) {
+          requestAnimationFrame(() => {
+            document.body.scrollTop = 0;
+            document.documentElement.scrollTop = 0;
+          });
+        }
+      });
+  }
+
+  private updateCanonicalUrl(url: string): void {
+    const siteUrl = 'https://www.musohive.co.za';
+
+    const path = url.split(/[?#]/)[0] || '/';
+    const canonicalUrl = `${siteUrl}${path}`;
+
+    let canonical = this.document.querySelector(
+      'link[rel="canonical"]',
+    ) as HTMLLinkElement | null;
+
+    if (!canonical) {
+      canonical = this.document.createElement('link');
+      canonical.setAttribute('rel', 'canonical');
+      this.document.head.appendChild(canonical);
+    }
+
+    canonical.href = canonicalUrl;
   }
 
   onSearch(): void {
