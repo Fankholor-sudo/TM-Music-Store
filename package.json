@@ -2,6 +2,7 @@
   "name": "angular-starter",
   "private": true,
   "type": "module",
+  "packageManager": "yarn@4.19.0",
   "scripts": {
     "ng": "ng",
     "start": "node scripts/generate-env.cjs && ng serve",
