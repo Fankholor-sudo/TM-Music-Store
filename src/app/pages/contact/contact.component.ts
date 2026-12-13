@@ -38,7 +38,7 @@ import { SupabaseService } from '@/app/services/supabase.service';
             Chat with us
           </a>
 
-          <a href="mailto:info@musohive.co.za">
+          <a href="mailto:info@musohive.co.za?subject=Inquiry%20from%20MusoHive%20Website">
             <mat-icon>mail</mat-icon>
             Send us an email
           </a>

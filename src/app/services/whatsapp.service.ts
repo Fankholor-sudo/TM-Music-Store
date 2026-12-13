@@ -29,18 +29,29 @@ export class WhatsAppService {
     return encodeURIComponent(lines.join('\n'));
   }
 
-  buildContactMessage(text: string): string {
-    return encodeURIComponent(
-      `Hello ${environment.storeName}, ${text}`,
-    );
+  buildContactMessage(text: string,  product?: Product, imgIndex?: number): string {
+    const lines = [
+      `Hello ${environment.storeName}, ${text}`
+    ];
+    if (product) {
+      lines.push(
+        '',
+        `${product.name}`,
+        `${this.buildProductUrl(product, imgIndex)}`,
+        '',
+        'Please let me know if this product is available.',
+      )
+    }
+
+    return encodeURIComponent(lines.join('\n'));
   }
 
   orderUrl(product: Product, imgIndex?: number): string {
     return `https://wa.me/${this.number}?text=${this.buildOrderMessage(product, imgIndex)}`;
   }
 
-  contactUrl(text = ''): string {
+  contactUrl(text = '', product?: Product, imgIndex?: number): string {
     const message = text || `I'd like to find out more about your products.`;
-    return `https://wa.me/${this.number}?text=${this.buildContactMessage(message)}`;
+    return `https://wa.me/${this.number}?text=${this.buildContactMessage(message, product, imgIndex)}`;
   }
 }
