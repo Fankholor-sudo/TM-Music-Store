@@ -98,6 +98,9 @@ The application is deployed through Vercel. To deploy your own version, connect 
    ```bash
    npx supabase functions deploy name-of-function
    ```
+   ```bash
+   npx supabase secrets set SECRETE_KEY=YOUR_SECRET_KEY
+   ```
 
 ## Author
 

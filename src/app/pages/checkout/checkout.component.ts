@@ -760,7 +760,7 @@ export class CheckoutComponent implements OnInit, OnDestroy {
   email = '';
   phone = '';
 
-  shippingMethod: 'pep_store' | 'door_delivery' = 'pep_store';
+  shippingMethod: 'pep_store' | 'door_delivery' = 'door_delivery';
   pepStoreLocation = '';
   deliveryAddress = '';
   deliveryCity = '';
