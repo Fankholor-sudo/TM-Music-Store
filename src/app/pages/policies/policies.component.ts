@@ -1221,8 +1221,7 @@ export class PoliciesComponent implements AfterViewInit {
   whatsapp = inject(WhatsAppService);
   private platformId = inject(PLATFORM_ID);
 
-  readonly whatsappPolicyMessage =
-    "I have a question about MusoHive's store policies.";
+  readonly whatsappPolicyMessage = "I have a question about MusoHive's store policies.";
 
   readonly toc: TocItem[] = [
     { id: "terms-and-conditions", label: "1. Terms & Conditions" },
