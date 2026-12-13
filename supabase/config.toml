@@ -12,3 +12,6 @@ verify_jwt = false
 
 [functions.geoapify]
 verify_jwt = false
+
+[functions.admin-login]
+verify_jwt = false

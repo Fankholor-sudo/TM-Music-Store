@@ -1,9 +1,33 @@
 {
-  "projectId": "72859773",
+  "projectId": "73234407",
   "functions": {
+    "create-order": {
+      "hasChanged": false,
+      "hash": "4558b642f2d827d5b6162711bf36514c71b00b41fe4a004c3ad9f8963523be9c"
+    },
+    "geoapify": {
+      "hasChanged": false,
+      "hash": "bce2ed5a3c804be53553c806457a665e9ab3639d87674dcc2add77a75a810883"
+    },
+    "paystack-webhook": {
+      "hasChanged": false,
+      "hash": "292f5f1235e3fb2eddad784a80b1dcef9759615995f2f019fbf0289f4be1904c3558920fbbfba06d3310eba67a2a91b1415603d94a4a403f0b88caa338578ecb"
+    },
+    "send-contact-message": {
+      "hasChanged": false,
+      "hash": "75ad75ea3250eb2ab6b5123fd4c98b0b841cde43c9b3f88e1c9f5e1f6d365728"
+    },
     "verify-order": {
       "hasChanged": false,
-      "hash": "49393e9274f3b837176bf23ccdd9ded248b112647419458131bc00ae841b5234"
+      "hash": "215726036370ca101ba6356793fec7ba494c887e6fd418f93af8d7de92b19190"
+    },
+    "verify-payment": {
+      "hasChanged": false,
+      "hash": "8a15c7bc2457431f745e94995e3a9fc6dee6bbda5c38e8dccac496c7727c41ed3558920fbbfba06d3310eba67a2a91b1415603d94a4a403f0b88caa338578ecb"
+    },
+    "admin-login": {
+      "hasChanged": false,
+      "hash": "ab0ffeab9e69999b184c0b69d47e98ebb2af7be4d96b7cf6b652b63497ecdacd"
     }
   }
 }
