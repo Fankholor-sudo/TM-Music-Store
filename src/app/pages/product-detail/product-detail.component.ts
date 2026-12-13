@@ -98,8 +98,10 @@ import { ProductCardComponent } from '@/app/components/product-card/product-card
               </div>
               <button
                 mat-flat-button
-                class="tm-primary-btn detail-add-cart-btn"
+                class="detail-add-cart-btn"
+                [class]="p.availability === 'Out of Stock' ? 'tm-secondary-btn': 'tm-primary-btn'"
                 (click)="addToCart(p)"
+                [disabled]="p.availability === 'Out of Stock'"
               >
                 <mat-icon>add_shopping_cart</mat-icon> Add to Cart
               </button>
@@ -107,7 +109,11 @@ import { ProductCardComponent } from '@/app/components/product-card/product-card
                 <a
                   mat-stroked-button
                   class="tm-outline-btn"
-                  [href]="whatsapp.contactUrl('I have a question about the ' + p.name + '.')"
+                  [href]="whatsapp.contactUrl(
+                    'I am interested in ordering:',
+                    p,
+                    activeImageIndex()
+                  )"
                   target="_blank"
                   rel="noopener"
                 >
@@ -137,6 +143,46 @@ import { ProductCardComponent } from '@/app/components/product-card/product-card
                 </table>
               </div>
             }
+
+            <div class="delivery-info">
+              <div class="delivery-info__icon">
+                <mat-icon>local_shipping</mat-icon>
+              </div>
+              <div class="delivery-info__content">
+                <p>
+                  <strong>Estimated delivery: 7–10 business days</strong>
+                </p>
+                <span>Fast and reliable delivery across South Africa.</span>
+              </div>
+              <div class="delivery-info__location">
+                <span class="delivery-info__flag">🇿🇦</span>
+                <span>South Africa</span>
+              </div>
+            </div>
+            
+            <div class="trust-features">
+              <div class="trust-feature">
+                <mat-icon>verified_user</mat-icon>
+                <div class="trust-feature__text">
+                  <strong>Secure Payments</strong>
+                  <span>Your data is safe</span>
+                </div>
+              </div>
+              <div class="trust-feature">
+                <mat-icon>headset_mic</mat-icon>
+                <div class="trust-feature__text">
+                  <strong>Customer Assistance</strong>
+                  <span>We're here to help</span>
+                </div>
+              </div>
+              <div class="trust-feature">
+                <mat-icon>workspace_premium</mat-icon>
+                <div class="trust-feature__text">
+                  <strong>Quality Products</strong>
+                  <span>Shop with confidence</span>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -397,6 +443,105 @@ import { ProductCardComponent } from '@/app/components/product-card/product-card
         color: var(--tm-text-muted);
       }
 
+      /* Delivery Information */
+      .delivery-info {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        margin-top: 24px;
+        padding: 18px;
+        background: rgba(0, 121, 107, 0.06);
+        border: 1px solid rgba(0, 121, 107, 0.18);
+        border-radius: var(--tm-radius);
+      }
+      .delivery-info__location {
+        margin-left: auto;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-shrink: 0;
+        color: var(--tm-primary);
+        font-size: 0.85rem;
+        font-weight: 700;
+      }
+
+      .delivery-info__flag {
+        font-size: 1.2rem;
+        line-height: 1;
+      }
+      .delivery-info__icon {
+        width: 48px;
+        height: 48px;
+        min-width: 48px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(0, 121, 107, 0.12);
+        border-radius: 50%;
+        color: var(--tm-primary);
+      }
+      .delivery-info__icon mat-icon {
+        font-size: 26px;
+        width: 26px;
+        height: 26px;
+      }
+      .delivery-info__content h3 {
+        margin: 0 0 6px;
+        font-size: 1rem;
+        font-weight: 700;
+      }
+      .delivery-info__content p {
+        margin: 0 0 4px;
+        font-size: 0.9rem;
+        color: var(--tm-text);
+      }
+      .delivery-info__content span {
+        font-size: 0.82rem;
+        line-height: 1.5;
+        color: var(--tm-text-muted);
+      }
+
+      /* Trust Features */
+      .trust-features {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        margin-top: 24px;
+        padding: 12px 0;
+      }
+      .trust-feature {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        padding: 8px 14px;
+        border-right: 1px solid var(--tm-border);
+      }
+      .trust-feature:last-child {
+        border-right: none;
+      }
+      .trust-feature > mat-icon {
+        flex-shrink: 0;
+        color: var(--tm-primary);
+        font-size: 38px;
+        width: 38px;
+        height: 38px;
+      }
+      .trust-feature__text {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+      }
+      .trust-feature__text strong {
+        color: var(--tm-text);
+        font-size: 0.9rem;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+      .trust-feature__text span {
+        color: var(--tm-text-muted);
+        font-size: 0.8rem;
+        white-space: nowrap;
+      }
       .related {
         margin-top: 64px;
         border-top: 1px solid var(--tm-border);
@@ -454,6 +599,42 @@ import { ProductCardComponent } from '@/app/components/product-card/product-card
         .thumb {
           width: 56px;
           height: 56px;
+        }
+        .delivery-info {
+          padding: 14px;
+          gap: 12px;
+        }
+        .delivery-info__icon {
+          width: 42px;
+          height: 42px;
+          min-width: 42px;
+        }
+        .trust-features {
+          gap: 8px;
+        }
+        .trust-feature {
+          padding: 12px 4px;
+        }
+        .trust-feature span {
+          font-size: 0.68rem;
+        }
+      }
+      @media (max-width: 600px) {
+        .trust-features {
+          grid-template-columns: 1fr;
+          gap: 8px;
+        }
+        .trust-feature {
+          justify-content: flex-start;
+          border-right: none;
+          border-bottom: 1px solid var(--tm-border);
+          padding: 12px 8px;
+        }
+        .trust-feature:last-child {
+          border-bottom: none;
+        }
+        .delivery-info__location {
+          display: none;
         }
       }
     `,
@@ -600,7 +781,7 @@ export class ProductDetailComponent implements OnInit {
   }
 
   addToCart(p: Product): void {
-    this.cartService.addToCart(p, this.selectedQty());
+    this.cartService.addToCart(p, this.selectedQty(), this.activeImage());
     this.addedToCartMsg.set('Added to cart!');
     setTimeout(() => this.addedToCartMsg.set(''), 3000);
   }
