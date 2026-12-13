@@ -7,7 +7,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTableModule } from '@angular/material/table';
 import { MatChipsModule } from '@angular/material/chips';
-import { AdminDataService, DashboardStats, AdminOrderRow, ORDER_STATUS_LABELS } from '../services/admin-data.service';
+import { AdminDataService, DashboardStats, AdminOrderRow, ORDER_STATUS_LABELS } from '../../services/admin-data.service';
 
 @Component({
   selector: 'app-admin-dashboard',

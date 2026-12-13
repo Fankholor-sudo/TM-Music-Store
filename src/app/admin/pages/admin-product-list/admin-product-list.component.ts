@@ -16,7 +16,7 @@ import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { ProductService } from '@/app/services/product.service';
 import { Product } from '@/app/models/product.model';
-import { AdminDataService } from '../services/admin-data.service';
+import { AdminDataService } from '../../services/admin-data.service';
 import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/confirm-dialog.component';
 
 const PAGE_SIZE = 12;

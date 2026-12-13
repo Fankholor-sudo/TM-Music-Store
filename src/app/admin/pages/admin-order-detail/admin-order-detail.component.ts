@@ -10,14 +10,14 @@ import { MatDividerModule } from '@angular/material/divider';
 import { MatSelectModule } from '@angular/material/select';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { MatTimelineModule } from '@angular/material/timeline';
+import { FormsModule } from '@angular/forms';
 import {
   AdminDataService,
   AdminOrderRow,
   OrderStatusHistoryRow,
   ORDER_STATUSES,
   ORDER_STATUS_LABELS,
-} from '../services/admin-data.service';
+} from '../../services/admin-data.service';
 import { AdminAuthService } from '../../services/admin-auth.service';
 
 @Component({
@@ -36,7 +36,7 @@ import { AdminAuthService } from '../../services/admin-auth.service';
     MatSelectModule,
     MatFormFieldModule,
     MatInputModule,
-    MatTimelineModule,
+    FormsModule,
   ],
   template: `
     <div class="detail-header">
@@ -137,17 +137,20 @@ import { AdminAuthService } from '../../services/admin-auth.service';
             @if (history().length === 0) {
               <p class="muted">No status changes recorded yet.</p>
             } @else {
-              <mat-timeline>
+              <ul class="hist-list">
                 @for (h of history(); track h.id) {
-                  <mat-timeline-item>
-                    <span class="hist-status">{{ statusLabel(h.status) }}</span>
-                    <span class="hist-meta">{{ h.created_at | date: 'd MMM y, HH:mm' }} · {{ h.changed_by_email || 'system' }}</span>
-                    @if (h.note) {
-                      <span class="hist-note">{{ h.note }}</span>
-                    }
-                  </mat-timeline-item>
+                  <li class="hist-item">
+                    <span class="hist-dot"></span>
+                    <div class="hist-body">
+                      <span class="hist-status">{{ statusLabel(h.status) }}</span>
+                      <span class="hist-meta">{{ h.created_at | date: 'd MMM y, HH:mm' }} · {{ h.changed_by_email || 'system' }}</span>
+                      @if (h.note) {
+                        <span class="hist-note">{{ h.note }}</span>
+                      }
+                    </div>
+                  </li>
                 }
-              </mat-timeline>
+              </ul>
             }
           </mat-card>
         </div>
@@ -359,6 +362,39 @@ import { AdminAuthService } from '../../services/admin-auth.service';
       }
       .saved {
         color: #2e7d32;
+      }
+      .hist-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        position: relative;
+      }
+      .hist-item {
+        display: flex;
+        gap: 12px;
+        padding: 8px 0 8px 4px;
+        position: relative;
+      }
+      .hist-item:not(:last-child)::before {
+        content: '';
+        position: absolute;
+        left: 8px;
+        top: 26px;
+        bottom: -8px;
+        width: 2px;
+        background: #e2e6ea;
+      }
+      .hist-dot {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: #00796b;
+        margin-top: 4px;
+        flex-shrink: 0;
+      }
+      .hist-body {
+        display: flex;
+        flex-direction: column;
       }
       .muted {
         color: #78909c;

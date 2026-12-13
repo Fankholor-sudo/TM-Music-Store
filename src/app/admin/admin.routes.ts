@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { AdminLayoutComponent } from './layout/admin-layout.component';
 
 export const ADMIN_ROUTES: Routes = [
   {

@@ -17,7 +17,7 @@ import {
   AdminOrderRow,
   ORDER_STATUSES,
   ORDER_STATUS_LABELS,
-} from '../services/admin-data.service';
+} from '../../services/admin-data.service';
 
 const PAGE_SIZE = 15;
 

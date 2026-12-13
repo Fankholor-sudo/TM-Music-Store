@@ -23,8 +23,8 @@ export interface ConfirmDialogData {
         <p>{{ data.message }}</p>
       </mat-dialog-content>
       <mat-dialog-actions align="end">
-        <button mat-button mat-dialog-close>Cancel</button>
-        <button mat-flat-button [mat-dialogClose]="true" class="confirm__btn">{{ data.confirmLabel ?? 'Confirm' }}</button>
+        <button mat-button (click)="close(false)">Cancel</button>
+        <button mat-flat-button (click)="close(true)" class="confirm__btn">{{ data.confirmLabel ?? 'Confirm' }}</button>
       </mat-dialog-actions>
     </div>
   `,
@@ -64,7 +64,7 @@ export class ConfirmDialogComponent {
   readonly data = inject<ConfirmDialogData>(MAT_DIALOG_DATA);
   private ref = inject<MatDialogRef<ConfirmDialogComponent>>(MatDialogRef);
 
-  constructor() {
-    this.ref.disableClose = false;
+  close(result: boolean): void {
+    this.ref.close(result);
   }
 }

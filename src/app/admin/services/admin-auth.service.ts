@@ -1,5 +1,5 @@
 import { Injectable, inject, signal, computed } from '@angular/core';
-import { SupabaseService } from './supabase.service';
+import { SupabaseService } from '@/app/services/supabase.service';
 import { environment } from '@/environments/environment';
 
 export interface AdminUser {
