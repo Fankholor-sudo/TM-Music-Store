@@ -21,6 +21,7 @@ import { MatInputModule } from '@angular/material/input';
 import { FormsModule } from '@angular/forms';
 import { ProductService } from '@/app/services/product.service';
 import { Category } from '@/app/models/product.model';
+import { AdminAuthService } from '@/app/admin/services/admin-auth.service';
 import { WhatsAppService } from '@/app/services/whatsapp.service';
 import { CartService } from '@/app/services/cart.service';
 
@@ -42,6 +43,9 @@ import { CartService } from '@/app/services/cart.service';
     FormsModule,
   ],
   template: `
+    @if (isAdminRoute()) {
+      <router-outlet />
+    } @else {
     <mat-sidenav-container class="app-container">
       <mat-sidenav
         #drawer
@@ -266,11 +270,16 @@ import { CartService } from '@/app/services/cart.service';
         </footer>
       </mat-sidenav-content>
     </mat-sidenav-container>
+    }
   `,
   styles: [
     `
       .app-container {
         min-height: 100vh;
+      }
+      @keyframes admin-fade-in {
+        from { opacity: 0; }
+        to { opacity: 1; }
       }
       .tm-header {
         position: fixed;
@@ -566,6 +575,10 @@ export class App {
   categories = signal<Category[]>([]);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly document = inject(DOCUMENT);
+  private readonly auth = inject(AdminAuthService);
+
+  // Admin console renders its own full-screen layout; hide the storefront chrome there.
+  readonly isAdminRoute = signal(false);
 
   constructor(
     private products: ProductService,
@@ -585,6 +598,8 @@ export class App {
         ),
       )
       .subscribe((event) => {
+        this.isAdminRoute.set(event.urlAfterRedirects.startsWith('/mh-console'));
+        this.updateNoindex(this.isAdminRoute());
         this.updateCanonicalUrl(event.urlAfterRedirects);
 
         if (isPlatformBrowser(this.platformId)) {
@@ -613,6 +628,20 @@ export class App {
     }
 
     canonical.href = canonicalUrl;
+  }
+
+  private updateNoindex(isAdmin: boolean): void {
+    let robots = this.document.querySelector(
+      'meta[name="robots"]',
+    ) as HTMLMetaElement | null;
+
+    if (!robots) {
+      robots = this.document.createElement('meta');
+      robots.setAttribute('name', 'robots');
+      this.document.head.appendChild(robots);
+    }
+
+    robots.content = isAdmin ? 'noindex, nofollow' : 'index, follow';
   }
 
   onSearch(): void {
