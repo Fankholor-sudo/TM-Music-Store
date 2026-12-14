@@ -21,6 +21,7 @@ export interface Product {
   specifications: Record<string, string>;
   availability: string;
   featured: boolean;
+  published: boolean;
   created_at: string;
   category?: Category | null;
 }

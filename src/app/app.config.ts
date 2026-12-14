@@ -1,5 +1,9 @@
 import { ApplicationConfig } from '@angular/core';
-import { provideRouter, withComponentInputBinding, withInMemoryScrolling } from '@angular/router';
+import {
+  provideRouter,
+  withComponentInputBinding,
+  withInMemoryScrolling,
+} from '@angular/router';
 import { provideAnimations } from '@angular/platform-browser/animations';
 import { provideHttpClient, withFetch } from '@angular/common/http';
 
@@ -25,6 +29,10 @@ const routes = [
   { path: 'about', component: AboutComponent, title: 'About — MusoHive' },
   { path: 'contact', component: ContactComponent, title: 'Contact — MusoHive' },
   { path: 'policies', component: PoliciesComponent, title: 'Store Policies | MusoHive' },
+  {
+    path: 'mh-console',
+    loadChildren: () => import('@/app/admin/admin.routes').then((m) => m.ADMIN_ROUTES),
+  },
   { path: '**', redirectTo: '' },
 ];
 
