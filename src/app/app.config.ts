@@ -6,7 +6,6 @@ import {
 } from '@angular/router';
 import { provideAnimations } from '@angular/platform-browser/animations';
 import { provideHttpClient, withFetch } from '@angular/common/http';
-import { adminGuard } from './admin/guards/admin.guard';
 
 import { HomeComponent } from '@/app/pages/home/home.component';
 import { ShopComponent } from '@/app/pages/shop/shop.component';
@@ -33,7 +32,6 @@ const routes = [
   {
     path: 'mh-console',
     loadChildren: () => import('@/app/admin/admin.routes').then((m) => m.ADMIN_ROUTES),
-    canActivate: [adminGuard],
   },
   { path: '**', redirectTo: '' },
 ];

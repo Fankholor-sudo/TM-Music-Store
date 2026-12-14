@@ -28,28 +28,39 @@ Deno.serve(async (req: Request) => {
   try {
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-    if (!supabase || !serviceRoleKey) {
+    const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+
+    if (!supabaseUrl || !serviceRoleKey || !anonKey) {
       return json({ success: false, error: "Service unavailable" }, 500);
     }
+
     const admin = createClient(supabaseUrl, serviceRoleKey);
 
-    // Resolve client IP from proxy headers (fall back through the chain).
     const ip =
       req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
       req.headers.get("cf-connecting-ip") ||
       req.headers.get("x-real-ip") ||
       "unknown";
 
-    const payload = (await req.json()) as { email?: string; password?: string };
+    const payload = (await req.json()) as {
+      email?: string;
+      password?: string;
+    };
+
     const email = (payload.email ?? "").trim().toLowerCase();
     const password = payload.password ?? "";
 
     if (!email || !password) {
-      return json({ success: false, error: "Email and password are required" }, 400);
+      return json(
+        { success: false, error: "Email and password are required" },
+        400,
+      );
     }
 
-    // Rate limit: count failed attempts for this IP in the window.
-    const windowStart = new Date(Date.now() - WINDOW_MINUTES * 60_000).toISOString();
+    const windowStart = new Date(
+      Date.now() - WINDOW_MINUTES * 60_000,
+    ).toISOString();
+
     const { count } = await admin
       .from("admin_login_attempts")
       .select("id", { count: "exact", head: true })
@@ -67,24 +78,49 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    // Verify credentials with a throwaway anon client (never with the service role).
-    const anon = createClient(supabaseUrl, Deno.env.get("SUPABASE_ANON_KEY")!);
-    const { data, error } = await anon.auth.signInWithPassword({ email, password });
+    // Verify credentials using the anon key, never the service-role key.
+    const anon = createClient(supabaseUrl, anonKey);
+
+    const { data, error } = await anon.auth.signInWithPassword({
+      email,
+      password,
+    });
 
     if (error || !data.session) {
-      await admin.from("admin_login_attempts").insert({ ip_address: ip, email, success: false });
-      return json({ success: false, error: "Invalid email or password" }, 401);
+      await admin.from("admin_login_attempts").insert({
+        ip_address: ip,
+        email,
+        success: false,
+      });
+
+      return json(
+        { success: false, error: "Invalid email or password" },
+        401,
+      );
     }
 
-    const role = data.user.app_metadata?.role;
+    const role = data.user.app_metadata?.["role"];
+
     if (role !== "admin") {
-      // Do not keep the non-admin session alive.
       await anon.auth.signOut();
-      await admin.from("admin_login_attempts").insert({ ip_address: ip, email, success: false });
-      return json({ success: false, error: "This account does not have admin access" }, 403);
+
+      await admin.from("admin_login_attempts").insert({
+        ip_address: ip,
+        email,
+        success: false,
+      });
+
+      return json(
+        { success: false, error: "This account does not have admin access" },
+        403,
+      );
     }
 
-    await admin.from("admin_login_attempts").insert({ ip_address: ip, email, success: true });
+    await admin.from("admin_login_attempts").insert({
+      ip_address: ip,
+      email,
+      success: true,
+    });
 
     return json({
       success: true,
@@ -94,9 +130,7 @@ Deno.serve(async (req: Request) => {
       user: {
         id: data.user.id,
         email: data.user.email,
-        name:
-          (data.user.user_metadata?.full_name as string | undefined) ??
-          data.user.email,
+        name: (data.user.user_metadata?.["full_name"] as string | undefined) ?? data.user.email,
       },
     });
   } catch {
