@@ -13,5 +13,16 @@
       "source": "/(.*)",
       "destination": "/api"
     }
+  ],
+  "headers": [
+    {
+      "source": "/.well-known/apple-developer-merchantid-domain-association",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/text"
+        }
+      ]
+    }
   ]
 }
