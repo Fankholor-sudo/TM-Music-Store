@@ -351,11 +351,13 @@ import { AdminDataService } from "../../services/admin-data.service";
               [disabled]="saving() || uploading() || uploadingAdditional()"
             >
               @if (saving()) {
-                <mat-spinner diameter="18" />
+                <mat-spinner color="accent" diameter="18" />
               } @else {
                 <mat-icon>save</mat-icon>
               }
-              {{ isEdit ? "Save changes" : "Create product" }}
+              @if (!saving()) {
+                <span>{{ isEdit ? "Save changes" : "Create product" }}</span>
+              }
             </button>
           </div>
         </form>
@@ -624,10 +626,11 @@ import { AdminDataService } from "../../services/admin-data.service";
       }
 
       .save-btn {
-        background: var(--admin-accent) !important;
-        color: #fff !important;
         display: inline-flex;
         align-items: center;
+        justify-content: center;
+        background: var(--admin-accent) !important;
+        color: #fff !important;
         gap: 6px;
       }
 
