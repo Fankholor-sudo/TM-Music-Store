@@ -261,7 +261,7 @@ Deno.serve(async (req: Request) => {
     }
 
     const subtotal = orderItems.reduce((sum, item) => sum + item.line_total, 0);
-    const shippingCost = payload.shipping_method === "door_delivery" ? 60 : 30;
+    const shippingCost = payload.shipping_method === "door_delivery" ? 5 : 30;
     const total = subtotal + shippingCost;
 
     const checkoutToken = generateCheckoutToken();
