@@ -896,7 +896,7 @@ export class CheckoutComponent implements OnInit, OnDestroy {
   ]);
 
   shippingCost = computed(() =>
-    this.shippingMethod() === "door_delivery" ? 60 : 30,
+    this.shippingMethod() === "door_delivery" ? 5 : 30,
   );
   total = computed(() => this.cart.subtotal() + this.shippingCost());
 
