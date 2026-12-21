@@ -3,7 +3,8 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-retry-count, traceparent, tracestate, baggage",
+  "Access-Control-Allow-Headers":
+    "authorization, x-client-info, apikey, content-type, x-retry-count, traceparent, tracestate, baggage",
 };
 
 interface ItemInput {
@@ -45,6 +46,44 @@ const json = (body: unknown, status = 200) =>
     },
   });
 
+function generateCheckoutToken(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+
+  return Array.from(bytes)
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+async function hashCheckoutToken(token: string): Promise<string> {
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(token),
+  );
+
+  return Array.from(new Uint8Array(digest))
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+async function markOrderFailed(
+  supabase: any,
+  orderId: string,
+  reason: string,
+): Promise<void> {
+  const { error } = await supabase
+    .from("orders")
+    .update({
+      payment_status: "failed",
+      payment_failure_reason: reason,
+    })
+    .eq("id", orderId)
+    .eq("payment_status", "pending");
+
+  if (error) {
+    console.error("Could not mark order as failed:", error.message);
+  }
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response(null, {
@@ -54,14 +93,14 @@ Deno.serve(async (req: Request) => {
   }
 
   if (req.method !== "POST") {
-    return json(
-      { success: false, error: "Method not allowed" },
-      405,
-    );
+    return json({ success: false, error: "Method not allowed" }, 405);
   }
 
+  let supabase: any = null;
+  let createdOrderId: string | null = null;
+
   try {
-    const payload = await req.json() as CreateOrderPayload;
+    const payload = (await req.json()) as CreateOrderPayload;
 
     if (
       !payload.first_name?.trim() ||
@@ -93,10 +132,7 @@ Deno.serve(async (req: Request) => {
     }
 
     if (!["pep_store", "door_delivery"].includes(payload.shipping_method)) {
-      return json(
-        { success: false, error: "Invalid shipping method" },
-        400,
-      );
+      return json({ success: false, error: "Invalid shipping method" }, 400);
     }
 
     if (
@@ -111,11 +147,9 @@ Deno.serve(async (req: Request) => {
 
     if (
       payload.shipping_method === "door_delivery" &&
-      (
-        !payload.delivery_address?.trim() ||
+      (!payload.delivery_address?.trim() ||
         !payload.delivery_city?.trim() ||
-        !payload.delivery_postal_code?.trim()
-      )
+        !payload.delivery_postal_code?.trim())
     ) {
       return json(
         { success: false, error: "The delivery address is incomplete" },
@@ -124,8 +158,13 @@ Deno.serve(async (req: Request) => {
     }
 
     for (const item of payload.items) {
-      if (!item.product_id || typeof item.image_url !== "string" || !item.image_url.trim() ||
-        !Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 99
+      if (
+        !item.product_id ||
+        typeof item.image_url !== "string" ||
+        !item.image_url.trim() ||
+        !Number.isInteger(item.quantity) ||
+        item.quantity < 1 ||
+        item.quantity > 99
       ) {
         return json(
           { success: false, error: "Invalid product quantity or image" },
@@ -145,7 +184,7 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    const supabase = createClient(supabaseUrl, serviceRoleKey);
+    supabase = createClient<any>(supabaseUrl, serviceRoleKey);
     const ids = [...new Set(payload.items.map((item) => item.product_id))];
 
     const { data: products, error: productsError } = await supabase
@@ -164,16 +203,20 @@ Deno.serve(async (req: Request) => {
       (products as ProductRow[]).map((product) => [product.id, product]),
     );
 
-    const orderItems = [];
+    const orderItems: {
+      product_id: string;
+      product_name: string;
+      product_image: string;
+      unit_price: number;
+      quantity: number;
+      line_total: number;
+    }[] = [];
 
     for (const item of payload.items) {
       const product = productById.get(item.product_id);
 
       if (!product) {
-        return json(
-          { success: false, error: "Product not found" },
-          400,
-        );
+        return json({ success: false, error: "Product not found" }, 400);
       }
 
       if (product.availability === "Out of Stock") {
@@ -190,12 +233,22 @@ Deno.serve(async (req: Request) => {
 
       if (!allowedImages.includes(item.image_url)) {
         return json(
-          { success: false, error: `Invalid image selected for ${product.name}` },
+          {
+            success: false,
+            error: `Invalid image selected for ${product.name}`,
+          },
           400,
         );
       }
 
       const unitPrice = Number(product.price);
+
+      if (!Number.isFinite(unitPrice) || unitPrice < 0) {
+        return json(
+          { success: false, error: `Invalid price for ${product.name}` },
+          400,
+        );
+      }
 
       orderItems.push({
         product_id: product.id,
@@ -207,20 +260,23 @@ Deno.serve(async (req: Request) => {
       });
     }
 
-    const subtotal = orderItems.reduce(
-      (sum, item) => sum + item.line_total,
-      0,
-    );
-
-    const shippingCost = payload.shipping_method === "door_delivery" ? 0 : 0;
-
+    const subtotal = orderItems.reduce((sum, item) => sum + item.line_total, 0);
+    const shippingCost = payload.shipping_method === "door_delivery" ? 60 : 30;
     const total = subtotal + shippingCost;
 
-    const reference = `MH-${Date.now().toString(36).toUpperCase()}-${crypto.randomUUID().slice(0, 6).toUpperCase()}`;
+    const checkoutToken = generateCheckoutToken();
+    const checkoutTokenHash = await hashCheckoutToken(checkoutToken);
+
+    const reference = `MH-${Date.now().toString(36).toUpperCase()}-${crypto
+      .randomUUID()
+      .slice(0, 6)
+      .toUpperCase()}`;
+
     const { data: order, error: orderError } = await supabase
       .from("orders")
       .insert({
         reference,
+        checkout_token_hash: checkoutTokenHash,
         first_name: payload.first_name.trim(),
         last_name: payload.last_name.trim(),
         email: payload.email.trim().toLowerCase(),
@@ -255,86 +311,122 @@ Deno.serve(async (req: Request) => {
       .maybeSingle();
 
     if (orderError || !order) {
-      return json(
-        { success: false, error: "Could not create the order" },
-        500,
-      );
+      console.error("Order creation failed:", orderError?.message);
+
+      return json({ success: false, error: "Could not create the order" }, 500);
     }
 
-    const { error: itemsError } = await supabase
-      .from("order_items")
-      .insert(
-        orderItems.map((item) => ({
-          ...item,
-          order_id: order.id,
-        })),
-      );
+    createdOrderId = order.id;
 
-    if (itemsError) {
-      return json(
-        { success: false, error: "Could not create the order" },
-        500,
-      );
-    }
-
-    const paystackResponse = await fetch(
-      "https://api.paystack.co/transaction/initialize",
-      {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${paystackSecretKey}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          email: payload.email.trim().toLowerCase(),
-          amount: Math.round(total * 100),
-          currency: "ZAR",
-          reference,
-          first_name: payload.first_name.trim(),
-          last_name: payload.last_name.trim(),
-          phone: payload.phone.trim(),
-          metadata: {
-            order_id: order.id,
-          },
-        }),
-      },
+    const { error: itemsError } = await supabase.from("order_items").insert(
+      orderItems.map((item) => ({
+        ...item,
+        order_id: order.id,
+      })),
     );
 
-    const paystackResponseText = await paystackResponse.text();
-    let payment: any;
-    try {
-      payment = JSON.parse(paystackResponseText);
-    } catch {
-      throw new Error("PAYSTACK_INVALID_RESPONSE");
+    if (itemsError) {
+      console.error("Order items insertion failed:", itemsError.message);
+
+      await markOrderFailed(supabase, order.id, "Order items insertion failed");
+
+      return json({ success: false, error: "Could not create the order" }, 500);
     }
 
-    if (
-      !paystackResponse.ok ||
-      !payment?.status ||
-      !payment?.data?.access_code
-    ) {
-      await supabase
-        .from("orders")
-        .update({
-          payment_status: "failed",
-          payment_failure_reason: "Payment initialization failed",
-        })
-        .eq("id", order.id);
+    let payment: any;
+
+    try {
+      const paystackResponse = await fetch(
+        "https://api.paystack.co/transaction/initialize",
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${paystackSecretKey}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            email: payload.email.trim().toLowerCase(),
+            amount: Math.round(total * 100),
+            currency: "ZAR",
+            reference,
+            first_name: payload.first_name.trim(),
+            last_name: payload.last_name.trim(),
+            phone: payload.phone.trim(),
+            metadata: {
+              order_id: order.id,
+            },
+          }),
+        },
+      );
+
+      const responseText = await paystackResponse.text();
+
+      try {
+        payment = JSON.parse(responseText);
+      } catch {
+        throw new Error("Invalid Paystack response");
+      }
+
+      if (
+        !paystackResponse.ok ||
+        payment?.status !== true ||
+        !payment?.data?.access_code ||
+        !payment?.data?.reference
+      ) {
+        throw new Error("Paystack initialization failed");
+      }
+
+      if (payment.data.reference !== reference) {
+        throw new Error("Paystack reference mismatch");
+      }
+    } catch (error) {
+      console.error("Paystack initialization error:", error);
+
+      await markOrderFailed(
+        supabase,
+        order.id,
+        "Payment initialization failed",
+      );
 
       return json(
-        { success: false, error: "Could not start payment" },
+        {
+          success: false,
+          error: "Could not start payment. Please try again.",
+        },
         502,
       );
     }
 
-    await supabase
+    const { error: paymentUpdateError } = await supabase
       .from("orders")
       .update({
         paystack_reference: payment.data.reference,
         paystack_access_code: payment.data.access_code,
         payment_initialized_at: new Date().toISOString(),
       })
-      .eq("id", order.id);
+      .eq("id", order.id)
+      .eq("payment_status", "pending");
+
+    if (paymentUpdateError) {
+      console.error(
+        "Could not save Paystack initialization details:",
+        paymentUpdateError.message,
+      );
+
+      await markOrderFailed(
+        supabase,
+        order.id,
+        "Could not save payment initialization details",
+      );
+
+      return json(
+        {
+          success: false,
+          error: "Could not complete checkout. Please try again.",
+        },
+        500,
+      );
+    }
 
     return json({
       success: true,
@@ -342,19 +434,20 @@ Deno.serve(async (req: Request) => {
       reference: payment.data.reference,
       access_code: payment.data.access_code,
       authorization_url: payment.data.authorization_url,
+      checkout_token: checkoutToken,
       total,
     });
   } catch (error) {
-    if (error instanceof Error && error.message === "OUT_OF_STOCK") {
-      return json(
-        { success: false, error: "One or more products are out of stock" },
-        400,
+    console.error("Create-order error:", error);
+
+    if (supabase && createdOrderId) {
+      await markOrderFailed(
+        supabase,
+        createdOrderId,
+        "Unexpected checkout initialization error",
       );
     }
 
-    return json(
-      { success: false, error: "Could not start checkout" },
-      500,
-    );
+    return json({ success: false, error: "Could not start checkout" }, 500);
   }
 });

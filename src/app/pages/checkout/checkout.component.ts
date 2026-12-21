@@ -1,31 +1,34 @@
 import {
   Component,
-  inject,
-  signal,
   computed,
-  OnInit,
+  inject,
   OnDestroy,
-  PLATFORM_ID
-} from '@angular/core';
-import {debounceTime, Subject, Subscription} from 'rxjs';
-import { CommonModule, isPlatformBrowser } from '@angular/common';
-import { Router, RouterLink } from '@angular/router';
-import { MatButtonModule } from '@angular/material/button';
-import { MatIconModule } from '@angular/material/icon';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { MatSelectModule } from '@angular/material/select';
-import { MatRadioModule } from '@angular/material/radio';
-import { MatDividerModule } from '@angular/material/divider';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { MatCardModule } from '@angular/material/card';
-import { FormsModule } from '@angular/forms';
+  OnInit,
+  PLATFORM_ID,
+  signal,
+} from "@angular/core";
+import { debounceTime, Subject, Subscription } from "rxjs";
+import { CommonModule, isPlatformBrowser } from "@angular/common";
+import { RouterLink } from "@angular/router";
+import { MatButtonModule } from "@angular/material/button";
+import { MatIconModule } from "@angular/material/icon";
+import { MatFormFieldModule } from "@angular/material/form-field";
+import { MatInputModule } from "@angular/material/input";
+import { MatSelectModule } from "@angular/material/select";
+import { MatRadioModule } from "@angular/material/radio";
+import { MatDividerModule } from "@angular/material/divider";
+import { MatProgressBarModule } from "@angular/material/progress-bar";
+import { MatCardModule } from "@angular/material/card";
+import { FormsModule } from "@angular/forms";
 
-import { CartService } from '@/app/services/cart.service';
-import { PaystackService } from '@/app/services/paystack.service';
-import { CreateOrderPayload, OrderService } from '@/app/services/order.service';
-import { GeoapifyService, GeoapifyPlace } from '@/app/services/geoapify.service';
-import { MapPickerModalComponent } from '@/app/components/map-picker-modal/map-picker-modal.component';
+import { CartService } from "@/app/services/cart.service";
+import { PaystackService } from "@/app/services/paystack.service";
+import { CreateOrderPayload, OrderService } from "@/app/services/order.service";
+import {
+  GeoapifyPlace,
+  GeoapifyService,
+} from "@/app/services/geoapify.service";
+import { MapPickerModalComponent } from "@/app/components/map-picker-modal/map-picker-modal.component";
 
 interface PepStore {
   name: string;
@@ -33,7 +36,7 @@ interface PepStore {
 }
 
 @Component({
-  selector: 'app-checkout',
+  selector: "app-checkout",
   standalone: true,
   imports: [
     CommonModule,
@@ -69,7 +72,8 @@ interface PepStore {
           <h2>Order Confirmed!</h2>
           <p>
             Thank you for your purchase. A confirmation email has been sent to
-            <strong>{{ successEmail() }}</strong>.
+            <strong>{{ successEmail() }}</strong
+            >.
           </p>
           <div class="success-order-ref">
             <b>Order Reference:</b>
@@ -89,7 +93,10 @@ interface PepStore {
                   Customer Details
                 </h2>
                 <div class="form-grid">
-                  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                  <mat-form-field
+                    appearance="outline"
+                    subscriptSizing="dynamic"
+                  >
                     <mat-label>First Name</mat-label>
                     <input
                       matInput
@@ -102,7 +109,10 @@ interface PepStore {
                       <mat-error>First name is required</mat-error>
                     }
                   </mat-form-field>
-                  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                  <mat-form-field
+                    appearance="outline"
+                    subscriptSizing="dynamic"
+                  >
                     <mat-label>Last Name</mat-label>
                     <input
                       matInput
@@ -115,7 +125,10 @@ interface PepStore {
                       <mat-error>Last name is required</mat-error>
                     }
                   </mat-form-field>
-                  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                  <mat-form-field
+                    appearance="outline"
+                    subscriptSizing="dynamic"
+                  >
                     <mat-label>Email</mat-label>
                     <input
                       matInput
@@ -128,11 +141,18 @@ interface PepStore {
                     />
                     @if (emailInput.invalid && emailInput.touched) {
                       <mat-error>
-                        {{ emailInput.errors?.['email'] ? 'Enter a valid email' : 'Email is required' }}
+                        {{
+                          emailInput.errors?.["email"]
+                            ? "Enter a valid email"
+                            : "Email is required"
+                        }}
                       </mat-error>
                     }
                   </mat-form-field>
-                  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                  <mat-form-field
+                    appearance="outline"
+                    subscriptSizing="dynamic"
+                  >
                     <mat-label>Phone Number</mat-label>
                     <input
                       matInput
@@ -157,34 +177,42 @@ interface PepStore {
                 </h2>
                 <mat-radio-group
                   name="shippingMethod"
-                  [(ngModel)]="shippingMethod"
+                  [ngModel]="shippingMethod()"
+                  (ngModelChange)="shippingMethod.set($event)"
                   class="shipping-radio-group"
                 >
-                  <!-- <mat-radio-button value="pep_store" class="shipping-radio">
-                    <div class="shipping-option">
-                      <div class="shipping-option__title">
-                        Collect at a Pep-Store
+                  <div class="shipping-option-wrapper shipping-option-wrapper--disabled">
+                    <mat-radio-button value="pep_store" class="shipping-radio">
+                      <div class="shipping-option">
+                        <div class="shipping-option__title">Collect at a Pep-Store - R30.00</div>
+                        <div class="shipping-option__desc">
+                          Choose the nearest Pep-Store for collection.
+                        </div>
                       </div>
-                      <div class="shipping-option__desc">
-                        Choose the nearest Pep-Store for collection. Free of charge.
-                      </div>
+                    </mat-radio-button>
+                    <div class="coming-soon-overlay">
+                      <span>COMING SOON</span>
                     </div>
-                  </mat-radio-button> -->
+                  </div>
+
                   <mat-radio-button value="door_delivery" class="shipping-radio">
                     <div class="shipping-option">
-                      <div class="shipping-option__title">
-                        Door Delivery
-                      </div>
+                      <div class="shipping-option__title">Door Delivery - R60.00</div>
                       <div class="shipping-option__desc">
-                        We deliver to your door. Enter your address or select your location on the map.
+                        We deliver to your door. Enter your address or select
+                        your location on the map.
                       </div>
                     </div>
                   </mat-radio-button>
                 </mat-radio-group>
 
-                @if (shippingMethod === 'pep_store') {
+                @if (shippingMethod() === "pep_store") {
                   <div class="shipping-details">
-                    <mat-form-field appearance="outline" class="full-width" subscriptSizing="dynamic">
+                    <mat-form-field
+                      appearance="outline"
+                      class="full-width"
+                      subscriptSizing="dynamic"
+                    >
                       <mat-label>Select your nearest Pep-Store</mat-label>
                       <mat-select
                         name="pepStore"
@@ -203,14 +231,19 @@ interface PepStore {
                       }
                     </mat-form-field>
                     <p class="shipping-note">
-                      You will be notified when your order is ready for collection.
+                      You will be notified when your order is ready for
+                      collection.
                     </p>
                   </div>
                 }
 
-                @if (shippingMethod === 'door_delivery') {
+                @if (shippingMethod() === "door_delivery") {
                   <div class="shipping-details">
-                    <mat-form-field appearance="outline" class="full-width" subscriptSizing="dynamic">
+                    <mat-form-field
+                      appearance="outline"
+                      class="full-width"
+                      subscriptSizing="dynamic"
+                    >
                       <mat-label>Street Address</mat-label>
                       <input
                         matInput
@@ -229,11 +262,16 @@ interface PepStore {
                     </mat-form-field>
                     @if (addressSuggestions().length > 0 && showSuggestions()) {
                       <div class="addr-suggestions">
-                        @for (place of addressSuggestions(); track place.formatted) {
+                        @for (
+                          place of addressSuggestions();
+                          track place.formatted
+                        ) {
                           <button
                             type="button"
                             class="addr-suggestion"
-                            (mousedown)="$event.preventDefault(); selectAddress(place)"
+                            (mousedown)="
+                              $event.preventDefault(); selectAddress(place)
+                            "
                           >
                             <mat-icon>location_on</mat-icon>
                             <span>{{ place.formatted }}</span>
@@ -242,7 +280,10 @@ interface PepStore {
                       </div>
                     }
                     <div class="form-grid">
-                      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                      <mat-form-field
+                        appearance="outline"
+                        subscriptSizing="dynamic"
+                      >
                         <mat-label>City</mat-label>
                         <input
                           matInput
@@ -255,7 +296,10 @@ interface PepStore {
                           <mat-error>City is required</mat-error>
                         }
                       </mat-form-field>
-                      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                      <mat-form-field
+                        appearance="outline"
+                        subscriptSizing="dynamic"
+                      >
                         <mat-label>Postal Code</mat-label>
                         <input
                           matInput
@@ -284,14 +328,21 @@ interface PepStore {
                       </div>
                       @if (mapLat() !== null && mapLng() !== null) {
                         <div class="map-coords">
-                          Location selected: {{ mapLat()!.toFixed(5) }}, {{ mapLng()!.toFixed(5) }}
-                          <button type="button" mat-button class="map-clear" (click)="clearMapLocation()">
+                          Location selected: {{ mapLat()!.toFixed(5) }},
+                          {{ mapLng()!.toFixed(5) }}
+                          <button
+                            type="button"
+                            mat-button
+                            class="map-clear"
+                            (click)="clearMapLocation()"
+                          >
                             <mat-icon>close</mat-icon> Clear
                           </button>
                         </div>
                       } @else {
                         <p class="map-hint">
-                          Click "Open Map" to pin your exact location for easier delivery.
+                          Click "Open Map" to pin your exact location for easier
+                          delivery.
                         </p>
                       }
                       @if (showMap()) {
@@ -316,8 +367,8 @@ interface PepStore {
                   <mat-icon class="payment-info__icon">lock</mat-icon>
                   <p>
                     You will be redirected to Paystack's secure payment page to
-                    complete your purchase. Your payment is processed securely by
-                    Paystack — we never see your card details.
+                    complete your purchase. Your payment is processed securely
+                    by Paystack, we never see your card details.
                   </p>
                 </div>
               </section>
@@ -328,10 +379,16 @@ interface PepStore {
               <div class="checkout-summary__items">
                 @for (item of cart.cartItems(); track item.product_id) {
                   <div class="summary-item">
-                    <img [src]="item.image_url" [alt]="item.name" class="summary-item__img" />
+                    <img
+                      [src]="item.image_url"
+                      [alt]="item.name"
+                      class="summary-item__img"
+                    />
                     <div class="summary-item__info">
                       <div class="summary-item__name">{{ item.name }}</div>
-                      <div class="summary-item__qty">Qty: {{ item.quantity }}</div>
+                      <div class="summary-item__qty">
+                        Qty: {{ item.quantity }}
+                      </div>
                     </div>
                     <div class="summary-item__price">
                       R{{ (item.price * item.quantity).toFixed(2) }}
@@ -355,15 +412,26 @@ interface PepStore {
               </div>
               <button
                 mat-flat-button
-                [class]="checkoutForm.invalid || processing()? 'tm-secondary-btn' : 'tm-primary-btn'"
+                [class]="
+                  checkoutForm.invalid || processing()
+                    ? 'tm-secondary-btn'
+                    : 'tm-primary-btn'
+                "
                 class="checkout-summary__pay-btn"
                 type="submit"
                 [disabled]="checkoutForm.invalid || processing()"
               >
                 @if (processing()) {
-                  <ng-container><mat-icon class="spin">sync</mat-icon> Processing...</ng-container>
+                  <ng-container
+                    ><mat-icon class="spin">sync</mat-icon>
+                    Processing...</ng-container
+                  >
                 } @else {
-                  <ng-container><mat-icon>lock</mat-icon> R{{ total().toFixed(2) }}</ng-container>
+                  <ng-container
+                    ><mat-icon>lock</mat-icon> R{{
+                      total().toFixed(2)
+                    }}</ng-container
+                  >
                 }
               </button>
               @if (errorMessage()) {
@@ -511,6 +579,39 @@ interface PepStore {
         color: var(--tm-text-muted);
         margin: 8px 0 0;
       }
+
+          .shipping-option-wrapper {
+            position: relative;
+            width: 100%;
+            border: 1px solid var(--tm-border);
+            border-radius: var(--tm-radius-sm);
+            padding: 12px;
+          }
+          .shipping-option-wrapper--disabled {
+            overflow: hidden;
+            opacity: 0.65;
+          }
+          .coming-soon-overlay {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(128, 128, 128, 0.18);
+            backdrop-filter: blur(2px);
+            z-index: 2;
+            cursor: not-allowed;
+          }
+          .coming-soon-overlay span {
+            background: var(--tm-primary);
+            color: #fff;
+            padding: 7px 16px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+          }
+
       .map-section {
         margin-top: 16px;
       }
@@ -564,7 +665,7 @@ interface PepStore {
         border: 1px solid var(--tm-border);
         border-radius: var(--tm-radius-sm);
         background: var(--tm-surface);
-        box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
         max-height: 220px;
         overflow-y: auto;
         z-index: 10;
@@ -717,7 +818,9 @@ interface PepStore {
         animation: spin 0.8s linear infinite;
       }
       @keyframes spin {
-        100% { transform: rotate(360deg); }
+        100% {
+          transform: rotate(360deg);
+        }
       }
       mat-divider {
         margin: 4px 0;
@@ -728,7 +831,10 @@ interface PepStore {
         }
         .checkout-summary {
           position: static;
-          order: -1;
+          order: 1;
+        }
+        .checkout-form-side {
+          order: 0;
         }
       }
       @media (max-width: 600px) {
@@ -752,19 +858,19 @@ export class CheckoutComponent implements OnInit, OnDestroy {
   cart = inject(CartService);
   private paystack = inject(PaystackService);
   private orders = inject(OrderService);
-  private router = inject(Router);
   private readonly platformId = inject(PLATFORM_ID);
 
-  firstName = '';
-  lastName = '';
-  email = '';
-  phone = '';
+  firstName = "";
+  lastName = "";
+  email = "";
+  phone = "";
 
-  shippingMethod: 'pep_store' | 'door_delivery' = 'door_delivery';
-  pepStoreLocation = '';
-  deliveryAddress = '';
-  deliveryCity = '';
-  deliveryPostalCode = '';
+  // shippingMethod: "pep_store" | "door_delivery" = "door_delivery";
+  shippingMethod = signal<"pep_store" | "door_delivery">("door_delivery");
+  pepStoreLocation = "";
+  deliveryAddress = "";
+  deliveryCity = "";
+  deliveryPostalCode = "";
   mapLat = signal<number | null>(null);
   mapLng = signal<number | null>(null);
   showMap = signal(false);
@@ -775,22 +881,22 @@ export class CheckoutComponent implements OnInit, OnDestroy {
   private addressInput$ = new Subject<string>();
 
   processing = signal(false);
-  errorMessage = signal('');
+  errorMessage = signal("");
   orderSuccess = signal(false);
-  successEmail = signal('');
-  successReference = signal('');
+  successEmail = signal("");
+  successReference = signal("");
 
   pepStores = signal<PepStore[]>([
-    { name: 'Pep-Store Cape Town CBD', address: '123 Long Street, Cape Town' },
-    { name: 'Pep-Store Johannesburg CBD', address: '45 Eloff Street, Johannesburg' },
-    { name: 'Pep-Store Durban Central', address: '78 West Street, Durban' },
-    { name: 'Pep-Store Pretoria CBD', address: '12 Church Street, Pretoria' },
-    { name: 'Pep-Store Port Elizabeth', address: '34 Main Road, Port Elizabeth' },
-    { name: 'Pep-Store Bloemfontein', address: '56 Kerk Street, Bloemfontein' },
+    { name: "Pep-Store Cape Town CBD", address: "123 Long Street, Cape Town" },
+    { name: "Pep-Store Johannesburg CBD", address: "45 Eloff Street, Johannesburg" },
+    { name: "Pep-Store Durban Central", address: "78 West Street, Durban" },
+    { name: "Pep-Store Pretoria CBD", address: "12 Church Street, Pretoria" },
+    { name: "Pep-Store Port Elizabeth", address: "34 Main Road, Port Elizabeth" },
+    { name: "Pep-Store Bloemfontein", address: "56 Kerk Street, Bloemfontein" },
   ]);
 
   shippingCost = computed(() =>
-    this.shippingMethod === 'door_delivery' ? 0 : 0,
+    this.shippingMethod() === "door_delivery" ? 60 : 30,
   );
   total = computed(() => this.cart.subtotal() + this.shippingCost());
 
@@ -823,8 +929,8 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     this.mapLat.set(place.lat);
     this.mapLng.set(place.lon);
     this.deliveryAddress = place.formatted;
-    this.deliveryCity = place.city || '';
-    this.deliveryPostalCode = place.postcode || '';
+    this.deliveryCity = place.city || "";
+    this.deliveryPostalCode = place.postcode || "";
     this.showMap.set(false);
   }
 
@@ -860,71 +966,221 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     this.deliveryAddress = place.formatted;
     this.showSuggestions.set(false);
     this.addressSuggestions.set([]);
-    this.deliveryCity = place.city || '';
-    this.deliveryPostalCode = place.postcode || '';
+    this.deliveryCity = place.city || "";
+    this.deliveryPostalCode = place.postcode || "";
   }
 
   async onSubmit(): Promise<void> {
-    this.errorMessage.set('');
+    // Prevent duplicate orders if the customer clicks more than once.
+    if (this.processing()) return;
 
-    if (this.shippingMethod === 'pep_store' && !this.pepStoreLocation) {
-      this.errorMessage.set('Please select a Pep-Store location for collection.');
+    this.errorMessage.set("");
+
+    if (this.cart.totalItems() <= 0) {
+      this.errorMessage.set("Your cart is empty. Please add products before checking out.");
       return;
     }
-    if (this.shippingMethod === 'door_delivery' && (!this.deliveryAddress || !this.deliveryCity || !this.deliveryPostalCode)) {
-      this.errorMessage.set('Please fill in all delivery address fields.');
+
+    if (this.shippingMethod() === "pep_store" && !this.pepStoreLocation.trim()) {
+      this.errorMessage.set(
+        "Please select a Pep-Store location for collection.",
+      );
+      return;
+    }
+
+    if (
+      this.shippingMethod() === "door_delivery" &&
+      (!this.deliveryAddress.trim() ||
+        !this.deliveryCity.trim() ||
+        !this.deliveryPostalCode.trim())
+    ) {
+      this.errorMessage.set("Please fill in all delivery address fields.");
       return;
     }
 
     this.processing.set(true);
+
     const payload: CreateOrderPayload = {
-      first_name: this.firstName,
-      last_name: this.lastName,
-      email: this.email,
-      phone: this.phone,
-      shipping_method: this.shippingMethod,
-      pep_store_location: this.shippingMethod === 'pep_store' ? this.pepStoreLocation : null,
-      delivery_address: this.shippingMethod === 'door_delivery' ? this.deliveryAddress : null,
-      delivery_city: this.shippingMethod === 'door_delivery' ? this.deliveryCity : null,
-      delivery_postal_code: this.shippingMethod === 'door_delivery' ? this.deliveryPostalCode : null,
-      delivery_latitude: this.shippingMethod === 'door_delivery' ? this.mapLat() : null,
-      delivery_longitude: this.shippingMethod === 'door_delivery' ? this.mapLng() : null,
-      items: this.cart.cartItems().map((item) => ({ product_id: item.product_id, quantity: item.quantity, image_url: item.image_url})),
+      first_name: this.firstName.trim(),
+      last_name: this.lastName.trim(),
+      email: this.email.trim(),
+      phone: this.phone.trim(),
+      shipping_method: this.shippingMethod(),
+      pep_store_location:
+        this.shippingMethod() === "pep_store" ? this.pepStoreLocation.trim() : null,
+      delivery_address:
+        this.shippingMethod() === "door_delivery" ? this.deliveryAddress.trim() : null,
+      delivery_city:
+        this.shippingMethod() === "door_delivery" ? this.deliveryCity.trim() : null,
+      delivery_postal_code:
+        this.shippingMethod() === "door_delivery"
+          ? this.deliveryPostalCode.trim()
+          : null,
+      delivery_latitude:
+        this.shippingMethod() === "door_delivery" ? this.mapLat() : null,
+      delivery_longitude:
+        this.shippingMethod() === "door_delivery" ? this.mapLng() : null,
+      items: this.cart.cartItems().map((item) => ({
+        product_id: item.product_id,
+        quantity: item.quantity,
+        image_url: item.image_url,
+      })),
     };
 
-    const result = await this.orders.createOrder(payload);
-    if (!result.success || !result.access_code || !result.reference) {
+    let result: Awaited<ReturnType<OrderService["createOrder"]>>;
+
+    try {
+      result = await this.orders.createOrder(payload);
+    } catch (error) {
+      console.error("Could not create checkout order:", error);
       this.processing.set(false);
-      this.errorMessage.set(result.error || 'Could not start payment. Please try again.');
+      this.errorMessage.set(
+        "We could not start your checkout. Please try again. If you were charged, contact us before attempting another payment.",
+      );
       return;
     }
 
+    if (
+      !result.success ||
+      !result.access_code ||
+      !result.reference ||
+      !result.checkout_token
+    ) {
+      this.processing.set(false);
+      this.errorMessage.set(
+        result.error || "Could not start payment. Please try again.",
+      );
+      return;
+    }
+
+    // Keep the checkout token in memory only. Never put it in the URL
+    // or browser storage.
+    const reference = result.reference;
+    const checkoutToken = result.checkout_token;
+
+    // Paystack can invoke more than one callback (for example, success
+    // followed by close). Only let the first callback control this checkout.
+    let callbackHandled = false;
+
     try {
       await this.paystack.resumeTransaction(result.access_code, {
-        onSuccess: async (reference: string) => {
-          const verification = await this.orders.verifyPayment(reference);
-          this.processing.set(false);
-          if (verification.success) {
-            this.cart.clearCart();
-            this.orderSuccess.set(true);
-            this.successEmail.set(this.email);
-            this.successReference.set(result.reference ?? reference);
-          } else {
-            this.errorMessage.set(verification.error || 'Payment could not be verified yet.');
+        onSuccess: async (paymentReference: string) => {
+          if (callbackHandled) return;
+          callbackHandled = true;
+
+          // A successful callback must belong to the order we just created.
+          if (paymentReference !== reference) {
+            await this.reconcilePayment(reference, checkoutToken);
+            return;
+          }
+
+          try {
+            const verification =
+              await this.orders.verifyPayment(reference);
+
+            if (verification.success) {
+              this.markOrderSuccessful(reference);
+            } else {
+              await this.reconcilePayment(reference, checkoutToken);
+            }
+          } catch (error) {
+            console.error("Payment verification request failed:", error);
+            await this.reconcilePayment(reference, checkoutToken);
           }
         },
-        onClose: () => {
-          this.processing.set(false);
-          this.errorMessage.set('Payment was not completed. You can try again later.');
+
+        onClose: async () => {
+          if (callbackHandled) return;
+          callbackHandled = true;
+          await this.reconcilePayment(reference, checkoutToken);
         },
-        onError: (message: string) => {
-          this.processing.set(false);
-          this.errorMessage.set(message || 'Unable to load Paystack checkout.');
+
+        onError: async (message: string) => {
+          if (callbackHandled) return;
+          callbackHandled = true;
+
+          await this.reconcilePayment(reference, checkoutToken);
+
+          if (!this.orderSuccess() && !this.errorMessage()) {
+            this.errorMessage.set(
+              message || "Unable to load Paystack checkout.",
+            );
+          }
         },
       });
-    } catch {
+    } catch (error) {
+      console.error("Could not open Paystack checkout:", error);
+
+      if (!callbackHandled) {
+        callbackHandled = true;
+        await this.reconcilePayment(reference, checkoutToken);
+      }
+    }
+  }
+
+  private markOrderSuccessful(reference: string): void {
+    this.processing.set(false);
+    this.errorMessage.set("");
+    this.cart.clearCart();
+    this.orderSuccess.set(true);
+    this.successEmail.set(this.email);
+    this.successReference.set(reference);
+  }
+
+  private async reconcilePayment(
+    reference: string,
+    checkoutToken: string,
+  ): Promise<void> {
+    try {
+      const result = await this.orders.cancelOrder(reference, checkoutToken);
+
       this.processing.set(false);
-      this.errorMessage.set('Could not open the payment window. Please try again.');
+
+      if (!result.success) {
+        this.errorMessage.set(
+          "We could not confirm your payment status. Please contact us before attempting another payment.",
+        );
+        return;
+      }
+
+      switch (result.payment_status) {
+        case "paid":
+          this.markOrderSuccessful(reference);
+          break;
+
+        case "pending":
+          this.errorMessage.set(
+            "Your payment is still being processed. Please wait before attempting another payment.",
+          );
+          break;
+
+        case "cancelled":
+          this.errorMessage.set(
+            "Payment was cancelled. You can try again later.",
+          );
+          break;
+
+        case "failed":
+          this.errorMessage.set("Payment failed. You can try again later.");
+          break;
+
+        case "refunded":
+          this.errorMessage.set(
+            "This payment has been refunded. Please contact us if you need assistance.",
+          );
+          break;
+
+        default:
+          this.errorMessage.set(
+            "We could not determine your payment status. Please contact us.",
+          );
+      }
+    } catch (error) {
+      console.error("Payment reconciliation request failed:", error);
+      this.processing.set(false);
+      this.errorMessage.set(
+        "We could not confirm your payment status. Please contact us before attempting another payment.",
+      );
     }
   }
 }

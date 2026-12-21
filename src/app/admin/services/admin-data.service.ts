@@ -241,15 +241,39 @@ export class AdminDataService {
     return (data as AdminOrderRow) ?? null;
   }
 
-  async updateOrderStatus(id: string, status: string, adminEmail: string, note?: string): Promise<void> {
-    const { error } = await this.supabase.from('orders').update({ order_status: status }).eq('id', id);
-    if (error) throw new Error(error.message);
-    const { error: historyError } = await this.supabase.from('order_status_history').insert({
-      order_id: id,
-      status,
-      note: note?.trim() || null,
-      changed_by_email: adminEmail,
-    });
+  async updateOrderStatus(id: string, status: string, adminEmail: string,note?: string): Promise<void> {
+    const {data: { user }, error: userError} = await this.supabase.auth.getUser();
+
+    if (userError || !user) {
+      throw new Error('Could not identify the authenticated administrator.');
+    }
+
+    const { data: updatedOrder, error: orderError } = await this.supabase
+      .from('orders')
+      .update({ order_status: status })
+      .eq('id', id)
+      .select('id, order_status')
+      .maybeSingle();
+
+    if (orderError) throw new Error(orderError.message);
+
+    if (!updatedOrder) {
+      throw new Error(
+        'Order status was not updated. The order may not exist or your admin permissions may not allow this update.',
+      );
+    }
+
+    // 2. Insert status history
+    const { error: historyError } = await this.supabase
+      .from('order_status_history')
+      .insert({
+        order_id: id,
+        status,
+        note: note?.trim() || null,
+        changed_by: user.id,
+        changed_by_email: adminEmail,
+      });
+
     if (historyError) throw new Error(historyError.message);
   }
 
