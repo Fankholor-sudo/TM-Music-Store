@@ -1,3 +1,4 @@
+
 import { type SupabaseClient } from "npm:@supabase/supabase-js@2";
 
 export interface OrderEmailData {
@@ -32,34 +33,30 @@ export async function sendConfirmationEmail(
   const apiKey = Deno.env.get("RESEND_API_KEY");
 
   if (!apiKey) {
-    console.error("Email not sent: RESEND_API_KEY is missing", {
-      orderId,
-    });
-    return;
+    throw new Error("RESEND_API_KEY is missing");
+  }
+
+  if (!order.email?.trim()) {
+    throw new Error(`Order ${orderId} has no customer email address`);
   }
 
   // Retrieve order items.
   const { data: items, error: itemsError } = await supabase
     .from("order_items")
-    .select("*")
+    .select("product_name, product_image, quantity, line_total")
     .eq("order_id", orderId);
 
   if (itemsError) {
-    console.error("Could not retrieve order items:", {
-      orderId,
-      error: itemsError.message,
-    });
-    return;
+    throw new Error(
+      `Could not retrieve order items: ${itemsError.message}`,
+    );
   }
 
   if (!items || items.length === 0) {
-    console.error("Email not sent: No order items found", {
-      orderId,
-    });
-    return;
+    throw new Error(`No order items found for order ${orderId}`);
   }
 
-  // Escape values before inserting them into HTML.
+  // Escape HTML values before inserting them into the email.
   const escapeHtml = (value: unknown): string =>
     String(value ?? "").replace(/[&<>"']/g, (character) => {
       const entities: Record<string, string> = {
@@ -73,26 +70,47 @@ export async function sendConfirmationEmail(
       return entities[character];
     });
 
-  // Format amounts in South African Rand.
+  // Only allow HTTPS product image URLs.
+  const safeImageUrl = (value: string | null | undefined): string => {
+    if (!value) return "";
+
+    try {
+      const url = new URL(value);
+
+      if (url.protocol !== "https:") {
+        return "";
+      }
+
+      return escapeHtml(url.toString());
+    } catch {
+      return "";
+    }
+  };
+
+  // Format South African Rand.
   const money = (amount: number | string | undefined): string => {
     const value = Number(amount ?? 0);
 
     return `R${(Number.isFinite(value) ? value : 0).toFixed(2)}`;
   };
 
-  // Build the product rows.
+  // Build product rows.
   const itemRows = (items as OrderItem[])
     .map((item) => {
-      const image = item.product_image
+      const imageUrl = safeImageUrl(item.product_image);
+
+      const image = imageUrl
         ? `
           <img
-            src="${escapeHtml(item.product_image)}"
+            src="${imageUrl}"
             alt="${escapeHtml(item.product_name || "Product")}"
             width="65"
             style="display:block;width:65px;height:65px;object-fit:contain;border-radius:6px;background:#ffffff;"
           />
         `
-        : "";
+        : `
+          <div style="width:65px;height:65px;background:#f3f4f6;border-radius:6px;"></div>
+        `;
 
       return `
         <tr>
@@ -116,70 +134,66 @@ export async function sendConfirmationEmail(
     })
     .join("");
 
-  // Prepare delivery information.
-  const isPepStore = order.shipping_method?.toLowerCase().includes("pep") ?? false;
+  // Determine delivery method.
+  const shippingMethod = (order.shipping_method || "").toLowerCase();
+
+  const isPepStore =
+    shippingMethod.includes("pep") ||
+    shippingMethod.includes("store");
 
   const deliveryDetails = isPepStore
     ? `
       <tr>
-        <td width="45%" style="padding:12px 8px 12px 0;color:#d1e5df;font-size:17px;line-height:1.6;">
+        <td width="45%" style="padding:12px 8px 12px 0;color:#d1e5df;font-size:15px;">
           <strong>Delivery method</strong>
         </td>
-
-        <td width="55%" align="left" style="padding:12px 0 12px 15px;color:#ffffff;font-size:17px;line-height:1.6;text-align:left;">
+        <td width="55%" style="padding:12px 0 12px 15px;color:#ffffff;font-size:15px;">
           PEP Store collection
         </td>
       </tr>
 
       <tr>
-        <td width="45%" style="padding:12px 8px 12px 0;color:#d1e5df;font-size:17px;line-height:1.6;">
+        <td width="45%" style="padding:12px 8px 12px 0;color:#d1e5df;font-size:15px;">
           <strong>Collection location</strong>
         </td>
-
-        <td width="55%" align="left" style="padding:12px 0 12px 15px;color:#ffffff;font-size:17px;line-height:1.6;text-align:left;word-break:break-word;">
+        <td width="55%" style="padding:12px 0 12px 15px;color:#ffffff;font-size:15px;word-break:break-word;">
           ${escapeHtml(order.pep_store_location || "Not provided")}
         </td>
       </tr>
     `
     : `
       <tr>
-        <td width="45%" style="padding:12px 8px 12px 0;color:#d1e5df;font-size:17px;line-height:1.6;">
+        <td width="45%" style="padding:12px 8px 12px 0;color:#d1e5df;font-size:15px;">
           <strong>Delivery method</strong>
         </td>
-
-        <td width="55%" align="left" style="padding:12px 0 12px 15px;color:#ffffff;font-size:17px;line-height:1.6;text-align:left;">
+        <td width="55%" style="padding:12px 0 12px 15px;color:#ffffff;font-size:15px;">
           Home delivery
         </td>
       </tr>
 
       <tr>
-        <td width="45%" style="padding:12px 8px 12px 0;color:#d1e5df;font-size:17px;line-height:1.6;">
+        <td width="45%" style="padding:12px 8px 12px 0;color:#d1e5df;font-size:15px;">
           <strong>Delivery address</strong>
         </td>
-
-        <td width="55%" align="left" style="padding:12px 0 12px 15px;color:#ffffff;font-size:17px;line-height:1.6;text-align:left;word-break:break-word;">
-            <span style="color:#ffffff !important;text-decoration:none !important;">
-              ${escapeHtml(order.delivery_address || "Not provided")}
-            </span>
+        <td width="55%" style="padding:12px 0 12px 15px;color:#ffffff;font-size:15px;word-break:break-word;">
+          ${escapeHtml(order.delivery_address || "Not provided")}
         </td>
       </tr>
 
       <tr>
-        <td width="45%" style="padding:12px 8px 12px 0;color:#d1e5df;font-size:17px;line-height:1.6;">
+        <td width="45%" style="padding:12px 8px 12px 0;color:#d1e5df;font-size:15px;">
           <strong>City</strong>
         </td>
-
-        <td width="55%" align="left" style="padding:12px 0 12px 15px;color:#ffffff;font-size:17px;line-height:1.6;text-align:left;">
+        <td width="55%" style="padding:12px 0 12px 15px;color:#ffffff;font-size:15px;">
           ${escapeHtml(order.delivery_city || "Not provided")}
         </td>
       </tr>
 
       <tr>
-        <td width="45%" style="padding:12px 8px 12px 0;color:#d1e5df;font-size:17px;line-height:1.6;">
+        <td width="45%" style="padding:12px 8px 12px 0;color:#d1e5df;font-size:15px;">
           <strong>Postal code</strong>
         </td>
-
-        <td width="55%" align="left" style="padding:12px 0 12px 15px;color:#ffffff;font-size:17px;line-height:1.6;text-align:left;">
+        <td width="55%" style="padding:12px 0 12px 15px;color:#ffffff;font-size:15px;">
           ${escapeHtml(order.delivery_postal_code || "Not provided")}
         </td>
       </tr>
@@ -199,6 +213,7 @@ export async function sendConfirmationEmail(
       <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>MusoHive Order Confirmation</title>
         <style>
           a[x-apple-data-detectors],
           #MessageViewBody a {
@@ -209,29 +224,16 @@ export async function sendConfirmationEmail(
             line-height: inherit !important;
           }
         </style>
-        <title>MusoHive Order Confirmation</title>
       </head>
 
-      <body style="margin:0;padding:0;background-color:#f3f4f6;font-family:Arial,Helvetica,sans-serif;line-height: 1.6;">
-        <table
-          role="presentation"
-          width="100%"
-          cellpadding="0"
-          cellspacing="0"
-          border="0"
-          style="background-color:#f3f4f6;padding:30px 12px;"
-        >
+      <body style="margin:0;padding:0;background-color:#f3f4f6;font-family:Arial,Helvetica,sans-serif;line-height:1.6;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
+          style="background-color:#f3f4f6;padding:30px 12px;">
           <tr>
             <td align="center">
 
-              <table
-                role="presentation"
-                width="600"
-                cellpadding="0"
-                cellspacing="0"
-                border="0"
-                style="width:100%;max-width:600px;background-color:#ffffff;border-radius:10px;overflow:hidden;"
-              >
+              <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"
+                style="width:100%;max-width:600px;background-color:#ffffff;border-radius:10px;overflow:hidden;">
 
                 <!-- Header -->
                 <tr>
@@ -261,7 +263,7 @@ export async function sendConfirmationEmail(
                       Order Confirmation
                     </h2>
 
-                    <p style="margin:0 0 12px;color:#ffffff;font-size:15px;line-height:1.6;">
+                    <p style="margin:0 0 12px;color:#ffffff;font-size:15px;">
                       Hi ${customerName || "there"},
                     </p>
 
@@ -272,20 +274,13 @@ export async function sendConfirmationEmail(
                     </p>
 
                     <!-- Order reference -->
-                    <table
-                      role="presentation"
-                      width="100%"
-                      cellpadding="0"
-                      cellspacing="0"
-                      border="0"
-                      style="background-color:#1c483f;border-radius:7px;margin-bottom:25px;"
-                    >
+                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
+                      style="background-color:#1c483f;border-radius:7px;margin-bottom:25px;">
                       <tr>
                         <td style="padding:16px;">
                           <p style="margin:0 0 5px;color:#d1e5df;font-size:12px;">
                             ORDER REFERENCE
                           </p>
-
                           <p style="margin:0;color:#ffffff;font-size:18px;font-weight:bold;">
                             ${escapeHtml(order.reference)}
                           </p>
@@ -298,53 +293,28 @@ export async function sendConfirmationEmail(
                       Your Order
                     </h3>
 
-                    <table
-                      role="presentation"
-                      width="100%"
-                      cellpadding="0"
-                      cellspacing="0"
-                      border="0"
-                      style="background-color:#ffffff;border-radius:7px;border-collapse:collapse;overflow:hidden;"
-                    >
+                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
+                      style="background-color:#ffffff;border-radius:7px;border-collapse:collapse;overflow:hidden;">
                       <thead>
                         <tr style="background-color:#f3f4f6;">
-                          <th style="padding:12px 8px;text-align:left;font-size:12px;color:#555555;">
-                            Image
-                          </th>
-
-                          <th style="padding:12px 8px;text-align:left;font-size:12px;color:#555555;">
-                            Product
-                          </th>
-
-                          <th style="padding:12px 8px;text-align:center;font-size:12px;color:#555555;">
-                            Qty
-                          </th>
-
-                          <th style="padding:12px 8px;text-align:right;font-size:12px;color:#555555;">
-                            Total
-                          </th>
+                          <th style="padding:12px 8px;text-align:left;font-size:12px;color:#555555;">Image</th>
+                          <th style="padding:12px 8px;text-align:left;font-size:12px;color:#555555;">Product</th>
+                          <th style="padding:12px 8px;text-align:center;font-size:12px;color:#555555;">Qty</th>
+                          <th style="padding:12px 8px;text-align:right;font-size:12px;color:#555555;">Total</th>
                         </tr>
                       </thead>
-
                       <tbody>
                         ${itemRows}
                       </tbody>
                     </table>
 
-                    <!-- Order totals -->
-                    <table
-                      role="presentation"
-                      width="100%"
-                      cellpadding="0"
-                      cellspacing="0"
-                      border="0"
-                      style="margin-top:20px;"
-                    >
+                    <!-- Totals -->
+                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
+                      style="margin-top:20px;">
                       <tr>
                         <td style="padding:7px 0;color:#d1e5df;font-size:14px;">
                           Subtotal
                         </td>
-
                         <td align="right" style="padding:7px 0;color:#ffffff;font-size:14px;">
                           ${money(order.subtotal)}
                         </td>
@@ -374,68 +344,34 @@ export async function sendConfirmationEmail(
                       Payment Details
                     </h3>
 
-                    <table
-                      role="presentation"
-                      width="100%"
-                      cellpadding="0"
-                      cellspacing="0"
-                      border="0"
-                      style="background-color:#1c483f;border-radius:7px;"
-                    >
+                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
+                      style="background-color:#1c483f;border-radius:7px;">
                       <tr>
-                        <td style="padding:25px 22px;">
-                          <table
-                            role="presentation"
-                            width="100%"
-                            cellpadding="0"
-                            cellspacing="0"
-                            border="0"
-                          >
+                        <td style="padding:20px 22px;">
+                          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
                             <tr>
-                              <td
-                                width="45%"
-                                style="padding:12px 8px 12px 0;color:#d1e5df;font-size:17px;line-height:1.6;"
-                              >
+                              <td width="45%" style="padding:12px 8px 12px 0;color:#d1e5df;font-size:15px;">
                                 <strong>Payment method</strong>
                               </td>
-                              <td
-                                width="55%"
-                                align="left"
-                                style="padding:12px 0 12px 15px;color:#ffffff;font-size:17px;line-height:1.6;text-align:left;"
-                              >
+                              <td width="55%" style="padding:12px 0 12px 15px;color:#ffffff;font-size:15px;">
                                 Paystack
                               </td>
                             </tr>
 
                             <tr>
-                              <td
-                                width="45%"
-                                style="padding:12px 8px 12px 0;color:#d1e5df;font-size:17px;line-height:1.6;"
-                              >
+                              <td width="45%" style="padding:12px 8px 12px 0;color:#d1e5df;font-size:15px;">
                                 <strong>Payment status</strong>
                               </td>
-
-                              <td
-                                width="55%"
-                                align="left"
-                                style="padding:12px 0 12px 15px;color:#ffffff;font-size:17px;line-height:1.6;text-align:left;"
-                              >
+                              <td width="55%" style="padding:12px 0 12px 15px;color:#ffffff;font-size:15px;">
                                 Paid
                               </td>
                             </tr>
 
                             <tr>
-                              <td
-                                width="45%"
-                                style="padding:12px 8px 12px 0;color:#d1e5df;font-size:17px;line-height:1.6;"
-                              >
+                              <td width="45%" style="padding:12px 8px 12px 0;color:#d1e5df;font-size:15px;">
                                 <strong>Payment reference</strong>
                               </td>
-                              <td
-                                width="55%"
-                                align="left"
-                                style="padding:12px 0 12px 15px;color:#ffffff;font-size:17px;line-height:1.6;text-align:left;word-break:break-word;"
-                              >
+                              <td width="55%" style="padding:12px 0 12px 15px;color:#ffffff;font-size:15px;word-break:break-word;">
                                 ${escapeHtml(order.paystack_reference || order.reference)}
                               </td>
                             </tr>
@@ -449,30 +385,18 @@ export async function sendConfirmationEmail(
                       Delivery Information
                     </h3>
 
-                    <table
-                      role="presentation"
-                      width="100%"
-                      cellpadding="0"
-                      cellspacing="0"
-                      border="0"
-                      style="background-color:#1c483f;border-radius:7px;"
-                    >
+                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
+                      style="background-color:#1c483f;border-radius:7px;">
                       <tr>
-                        <td style="padding:25px 22px;">
-                          <table
-                            role="presentation"
-                            width="100%"
-                            cellpadding="0"
-                            cellspacing="0"
-                            border="0"
-                          > 
+                        <td style="padding:20px 22px;">
+                          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
                             ${deliveryDetails}
+
                             <tr>
-                              <td width="45%" style="padding:12px 8px 12px 0;color:#d1e5df;font-size:17px;line-height:1.6;">
+                              <td width="45%" style="padding:12px 8px 12px 0;color:#d1e5df;font-size:15px;">
                                 <strong>Contact number</strong>
                               </td>
-
-                              <td width="55%" align="left" style="padding:12px 0 12px 15px;color:#ffffff;font-size:17px;line-height:1.6;text-align:left;">
+                              <td width="55%" style="padding:12px 0 12px 15px;color:#ffffff;font-size:15px;">
                                 ${escapeHtml(order.phone || "Not provided")}
                               </td>
                             </tr>
@@ -482,9 +406,9 @@ export async function sendConfirmationEmail(
                     </table>
 
                     <p style="margin:25px 0 0;color:#ffffff;font-size:14px;line-height:1.7;">
-                      We appreciate your support. Thank you for choosing
-                      MusoHive!
+                      We appreciate your support. Thank you for choosing MusoHive!
                     </p>
+
                   </td>
                 </tr>
 
@@ -498,7 +422,7 @@ export async function sendConfirmationEmail(
                       style="display:block;width:125px;height:auto;margin:0 auto 15px;"
                     />
 
-                    <p style="margin:0 0 8px;color:#777777;font-size:12px;line-height:1.6;">
+                    <p style="margin:0 0 8px;color:#777777;font-size:12px;">
                       Quality music accessories at great prices.
                     </p>
 
@@ -507,10 +431,8 @@ export async function sendConfirmationEmail(
                     </p>
 
                     <p style="margin:0;">
-                      <a
-                        href="https://www.musohive.co.za/contact"
-                        style="color:#24594f;font-size:13px;text-decoration:none;font-weight:bold;"
-                      >
+                      <a href="https://www.musohive.co.za/contact"
+                        style="color:#24594f;font-size:13px;text-decoration:none;font-weight:bold;">
                         Contact MusoHive
                       </a>
                     </p>
@@ -520,6 +442,7 @@ export async function sendConfirmationEmail(
                     </p>
                   </td>
                 </tr>
+
               </table>
             </td>
           </tr>
@@ -536,7 +459,7 @@ export async function sendConfirmationEmail(
     },
     body: JSON.stringify({
       from: "MusoHive <orders@musohive.co.za>",
-      to: [order.email],
+      to: [order.email.trim()],
       bcc: ["orders@musohive.co.za"],
       subject: `MusoHive Order Confirmation - ${order.reference}`,
       html,
@@ -546,28 +469,18 @@ export async function sendConfirmationEmail(
   const responseBody = await response.text();
 
   if (!response.ok) {
-    console.error("Confirmation email failed:", {
+    console.error("MusoHive confirmation email failed:", {
       orderId,
       status: response.status,
-      error: responseBody,
+      response: responseBody,
     });
 
-    return;
+    throw new Error(
+      `Resend rejected confirmation email with status ${response.status}`,
+    );
   }
 
-  // Mark the confirmation email as sent.
-  const { error: updateError } = await supabase
-    .from("orders")
-    .update({
-      confirmation_email_sent_at: new Date().toISOString(),
-    })
-    .eq("id", orderId)
-    .is("confirmation_email_sent_at", null);
-
-  if (updateError) {
-    console.error("Could not update confirmation email timestamp:", {
-      orderId,
-      error: updateError.message,
-    });
-  }
+  console.log("MusoHive confirmation email accepted by Resend:", {
+    orderId,
+  });
 }
