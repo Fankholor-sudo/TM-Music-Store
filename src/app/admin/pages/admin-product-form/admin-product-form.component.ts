@@ -92,7 +92,7 @@ import { AdminDataService } from "../../services/admin-data.service";
                 </mat-form-field>
                 <mat-form-field appearance="outline" class="grow">
                   <mat-label>Category</mat-label>
-                  <mat-select formControlName="category_id">
+                  <mat-select panelClass="admin-status-select-panel" formControlName="category_id">
                     <mat-option [value]="null">None</mat-option>
                     @for (cat of categories(); track cat.id) {
                       <mat-option [value]="cat.id">{{ cat.name }}</mat-option>
@@ -137,7 +137,7 @@ import { AdminDataService } from "../../services/admin-data.service";
                 </mat-form-field>
                 <mat-form-field appearance="outline" class="grow">
                   <mat-label>Availability</mat-label>
-                  <mat-select formControlName="availability">
+                  <mat-select panelClass="admin-status-select-panel" formControlName="availability">
                     @for (a of availabilityOptions; track a) {
                       <mat-option [value]="a">{{ a }}</mat-option>
                     }
