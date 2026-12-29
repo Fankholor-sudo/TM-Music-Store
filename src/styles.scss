@@ -180,6 +180,27 @@ a {
   color: #174ea6;
 }
 
+/* Admin dropdown styling - dark mode */
+body:has(.admin-shell--dark) .admin-status-select-panel {
+  background: #19262b !important;
+}
+body:has(.admin-shell--dark) .admin-status-select-panel
+  .mat-mdc-option {
+  color: #edf4f3 !important;
+}
+body:has(.admin-shell--dark) .admin-status-select-panel
+  .mat-mdc-option:hover:not(.mdc-list-item--disabled) {
+  background: #24363b !important;
+}
+body:has(.admin-shell--dark) .admin-status-select-panel
+  .mat-mdc-option.mdc-list-item--selected:not(.mdc-list-item--disabled) {
+  background: #203c38 !important;
+}
+body:has(.admin-shell--dark) .admin-status-select-panel
+  .mat-mdc-option .mdc-list-item__primary-text {
+  color: #edf4f3 !important;
+}
+
 // Responsive
 @media (max-width: 768px) {
   .tm-container {

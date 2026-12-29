@@ -105,6 +105,7 @@ const PAGE_SIZE = 15;
             <mat-select
               [(ngModel)]="statusFilter"
               (selectionChange)="onSearch()"
+              panelClass="admin-status-select-panel"
             >
               <mat-option value="all">All statuses</mat-option>
               @for (s of statuses; track s) {
