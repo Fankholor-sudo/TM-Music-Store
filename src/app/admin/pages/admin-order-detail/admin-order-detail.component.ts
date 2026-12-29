@@ -1,27 +1,27 @@
-import { Component, inject, signal } from '@angular/core';
-import { DatePipe, DecimalPipe } from '@angular/common';
-import { ActivatedRoute, RouterLink } from '@angular/router';
-import { MatCardModule } from '@angular/material/card';
-import { MatIconModule } from '@angular/material/icon';
-import { MatButtonModule } from '@angular/material/button';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { MatChipsModule } from '@angular/material/chips';
-import { MatDividerModule } from '@angular/material/divider';
-import { MatSelectModule } from '@angular/material/select';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { FormsModule } from '@angular/forms';
+import { Component, inject, signal } from "@angular/core";
+import { DatePipe, DecimalPipe } from "@angular/common";
+import { ActivatedRoute, RouterLink } from "@angular/router";
+import { MatCardModule } from "@angular/material/card";
+import { MatIconModule } from "@angular/material/icon";
+import { MatButtonModule } from "@angular/material/button";
+import { MatProgressSpinnerModule } from "@angular/material/progress-spinner";
+import { MatChipsModule } from "@angular/material/chips";
+import { MatDividerModule } from "@angular/material/divider";
+import { MatSelectModule } from "@angular/material/select";
+import { MatFormFieldModule } from "@angular/material/form-field";
+import { MatInputModule } from "@angular/material/input";
+import { FormsModule } from "@angular/forms";
 import {
   AdminDataService,
   AdminOrderRow,
   OrderStatusHistoryRow,
   ORDER_STATUSES,
   ORDER_STATUS_LABELS,
-} from '../../services/admin-data.service';
-import { AdminAuthService } from '../../services/admin-auth.service';
+} from "../../services/admin-data.service";
+import { AdminAuthService } from "../../services/admin-auth.service";
 
 @Component({
-  selector: 'app-admin-order-detail',
+  selector: "app-admin-order-detail",
   standalone: true,
   imports: [
     DatePipe,
@@ -40,12 +40,19 @@ import { AdminAuthService } from '../../services/admin-auth.service';
   ],
   template: `
     <div class="detail-header">
-      <a mat-icon-button routerLink="/mh-console/orders" aria-label="Back to orders" matTooltip="Back">
+      <a
+        mat-icon-button
+        routerLink="/mh-console/orders"
+        aria-label="Back to orders"
+        matTooltip="Back"
+      >
         <mat-icon>arrow_back</mat-icon>
       </a>
       <div>
         <h1>Order {{ order()?.reference }}</h1>
-        <p class="detail-header__date">{{ order()?.created_at | date: 'd MMMM y, HH:mm' }}</p>
+        <p class="detail-header__date">
+          {{ order()?.created_at | date: "d MMMM y, HH:mm" }}
+        </p>
       </div>
     </div>
 
@@ -63,9 +70,16 @@ import { AdminAuthService } from '../../services/admin-auth.service';
           <mat-card class="block">
             <h2><mat-icon>person</mat-icon> Customer</h2>
             <div class="kv-grid">
-              <div class="kv"><span class="kv__label">Name</span><span>{{ o.first_name }} {{ o.last_name }}</span></div>
-              <div class="kv"><span class="kv__label">Email</span><span>{{ o.email }}</span></div>
-              <div class="kv"><span class="kv__label">Phone</span><span>{{ o.phone }}</span></div>
+              <div class="kv">
+                <span class="kv__label">Name</span
+                ><span>{{ o.first_name }} {{ o.last_name }}</span>
+              </div>
+              <div class="kv">
+                <span class="kv__label">Email</span><span>{{ o.email }}</span>
+              </div>
+              <div class="kv">
+                <span class="kv__label">Phone</span><span>{{ o.phone }}</span>
+              </div>
             </div>
           </mat-card>
 
@@ -73,38 +87,76 @@ import { AdminAuthService } from '../../services/admin-auth.service';
             <h2><mat-icon>local_shipping</mat-icon> Shipping</h2>
             <div class="ship-method">
               <mat-chip-option class="chip chip--status" [selected]="false">
-                {{ o.shipping_method === 'pep_store' ? 'PEP/PAXI collection' : 'Door delivery' }}
+                {{
+                  o.shipping_method === "pep_store"
+                    ? "PEP/PAXI collection"
+                    : "Door delivery"
+                }}
               </mat-chip-option>
             </div>
 
-            @if (o.shipping_method === 'pep_store') {
+            @if (o.shipping_method === "pep_store") {
               <div class="kv-grid">
-                <div class="kv"><span class="kv__label">Selected store (free text)</span><span>{{ o.pep_store_location || '—' }}</span></div>
+                <div class="kv">
+                  <span class="kv__label">Selected store (free text)</span
+                  ><span>{{ o.pep_store_location || "—" }}</span>
+                </div>
               </div>
-              @if (o.paxi_point_name || o.paxi_point_code || o.paxi_point_address) {
+              @if (
+                o.paxi_point_name || o.paxi_point_code || o.paxi_point_address
+              ) {
                 <div class="kv-grid">
-                  <div class="kv"><span class="kv__label">PAXI point</span><span>{{ o.paxi_point_name || '—' }}</span></div>
-                  <div class="kv"><span class="kv__label">Point code</span><span>{{ o.paxi_point_code || '—' }}</span></div>
-                  <div class="kv"><span class="kv__label">Province</span><span>{{ o.paxi_point_province || '—' }}</span></div>
-                  <div class="kv kv--wide"><span class="kv__label">Address</span><span>{{ o.paxi_point_address || '—' }}</span></div>
+                  <div class="kv">
+                    <span class="kv__label">PAXI point</span
+                    ><span>{{ o.paxi_point_name || "—" }}</span>
+                  </div>
+                  <div class="kv">
+                    <span class="kv__label">Point code</span
+                    ><span>{{ o.paxi_point_code || "—" }}</span>
+                  </div>
+                  <div class="kv">
+                    <span class="kv__label">Province</span
+                    ><span>{{ o.paxi_point_province || "—" }}</span>
+                  </div>
+                  <div class="kv kv--wide">
+                    <span class="kv__label">Address</span
+                    ><span>{{ o.paxi_point_address || "—" }}</span>
+                  </div>
                 </div>
               }
             } @else {
               <div class="kv-grid">
-                <div class="kv kv--wide"><span class="kv__label">Delivery address</span><span>{{ o.delivery_address || '—' }}</span></div>
-                <div class="kv"><span class="kv__label">City</span><span>{{ o.delivery_city || '—' }}</span></div>
-                <div class="kv"><span class="kv__label">Postal code</span><span>{{ o.delivery_postal_code || '—' }}</span></div>
-                @if (o.delivery_latitude != null && o.delivery_longitude != null) {
+                <div class="kv kv--wide">
+                  <span class="kv__label">Delivery address</span
+                  ><span>{{ o.delivery_address || "—" }}</span>
+                </div>
+                <div class="kv">
+                  <span class="kv__label">City</span
+                  ><span>{{ o.delivery_city || "—" }}</span>
+                </div>
+                <div class="kv">
+                  <span class="kv__label">Postal code</span
+                  ><span>{{ o.delivery_postal_code || "—" }}</span>
+                </div>
+                @if (
+                  o.delivery_latitude != null && o.delivery_longitude != null
+                ) {
                   <div class="kv kv--wide">
                     <span class="kv__label">Coordinates</span>
                     <span>
                       {{ o.delivery_latitude }}, {{ o.delivery_longitude }}
                       <a
                         class="map-link"
-                        [href]="'https://www.google.com/maps?q=' + o.delivery_latitude + ',' + o.delivery_longitude"
+                        [href]="
+                          'https://www.google.com/maps?q=' +
+                          o.delivery_latitude +
+                          ',' +
+                          o.delivery_longitude
+                        "
                         target="_blank"
                         rel="noopener"
-                      >Open in maps<mat-icon>open_in_new</mat-icon></a>
+                        >Open in maps<mat-icon>open_in_new</mat-icon></a
+                      >
                     </span>
                   </div>
                 }
@@ -116,19 +168,36 @@ import { AdminAuthService } from '../../services/admin-auth.service';
             <h2><mat-icon>shopping_bag</mat-icon> Items</h2>
             @for (item of o.items_json; track item.product_id) {
               <div class="item-row">
-                <img [src]="item.product_image" [alt]="item.product_name" loading="lazy" />
+                <img
+                  [src]="item.product_image"
+                  [alt]="item.product_name"
+                  loading="lazy"
+                />
                 <div class="item-row__info">
                   <span class="item-row__name">{{ item.product_name }}</span>
-                  <span class="item-row__meta">Qty {{ item.quantity }} × R {{ item.unit_price | number: '1.2-2' }}</span>
+                  <span class="item-row__meta"
+                    >Qty {{ item.quantity }} × R
+                    {{ item.unit_price | number: "1.2-2" }}</span
+                  >
                 </div>
-                <span class="item-row__total">R {{ item.line_total | number: '1.2-2' }}</span>
+                <span class="item-row__total"
+                  >R {{ item.line_total | number: "1.2-2" }}</span
+                >
               </div>
             }
             <mat-divider />
             <div class="totals">
-              <div><span>Subtotal</span><span>R {{ o.subtotal | number: '1.2-2' }}</span></div>
-              <div><span>Shipping</span><span>R {{ o.shipping_cost | number: '1.2-2' }}</span></div>
-              <div class="totals__grand"><span>Total</span><span>R {{ o.total | number: '1.2-2' }}</span></div>
+              <div>
+                <span>Subtotal</span
+                ><span>R {{ o.subtotal | number: "1.2-2" }}</span>
+              </div>
+              <div>
+                <span>Shipping</span
+                ><span>R {{ o.shipping_cost | number: "1.2-2" }}</span>
+              </div>
+              <div class="totals__grand">
+                <span>Total</span><span>R {{ o.total | number: "1.2-2" }}</span>
+              </div>
             </div>
           </mat-card>
 
@@ -142,8 +211,13 @@ import { AdminAuthService } from '../../services/admin-auth.service';
                   <li class="hist-item">
                     <span class="hist-dot"></span>
                     <div class="hist-body">
-                      <span class="hist-status">{{ statusLabel(h.status) }}</span>
-                      <span class="hist-meta">{{ h.created_at | date: 'd MMM y, HH:mm' }} · {{ h.changed_by_email || 'system' }}</span>
+                      <span class="hist-status">{{
+                        statusLabel(h.status)
+                      }}</span>
+                      <span class="hist-meta"
+                        >{{ h.created_at | date: "d MMM y, HH:mm" }} ·
+                        {{ h.changed_by_email || "system" }}</span
+                      >
                       @if (h.note) {
                         <span class="hist-note">{{ h.note }}</span>
                       }
@@ -159,35 +233,66 @@ import { AdminAuthService } from '../../services/admin-auth.service';
           <mat-card class="block">
             <h2><mat-icon>payments</mat-icon> Payment</h2>
             <div class="kv-grid">
-              <div class="kv"><span class="kv__label">Status</span>
-                <mat-chip-option class="chip" [class.chip--paid]="o.payment_status === 'paid'" [class.chip--failed]="o.payment_status === 'failed'" [selected]="false">
+              <div class="kv">
+                <span class="kv__label">Status</span>
+                <mat-chip-option
+                  class="chip"
+                  [class.chip--paid]="o.payment_status === 'paid'"
+                  [class.chip--failed]="o.payment_status === 'failed'"
+                  [selected]="false"
+                >
                   {{ o.payment_status }}
                 </mat-chip-option>
               </div>
-              <div class="kv kv--wide"><span class="kv__label">Paystack reference</span><span class="mono">{{ o.paystack_reference || '—' }}</span></div>
+              <div class="kv kv--wide">
+                <span class="kv__label">Paystack reference</span
+                ><span class="mono">{{ o.paystack_reference || "—" }}</span>
+              </div>
             </div>
-            <p class="side-note">Payment status is managed by Paystack and is never changed by updating the order status.</p>
+            <p class="side-note">
+              Payment status is managed by Paystack and is never changed by
+              updating the order status.
+            </p>
           </mat-card>
 
           <mat-card class="block">
             <h2><mat-icon>sync</mat-icon> Fulfilment status</h2>
-            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="status-select">
+            <mat-form-field
+              appearance="outline"
+              subscriptSizing="dynamic"
+              class="status-select"
+            >
               <mat-label>Order status</mat-label>
-              <mat-select [value]="o.order_status" (selectionChange)="updateStatus($event.value)" [disabled]="savingStatus()">
+              <mat-select
+                [value]="o.order_status"
+                (selectionChange)="updateStatus($event.value)"
+                [disabled]="savingStatus()"
+              >
                 @for (s of statuses; track s) {
                   <mat-option [value]="s">{{ statusLabel(s) }}</mat-option>
                 }
               </mat-select>
             </mat-form-field>
-            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="status-note">
+            <mat-form-field
+              appearance="outline"
+              subscriptSizing="dynamic"
+              class="status-note"
+            >
               <mat-label>Note (optional)</mat-label>
-              <input matInput [(ngModel)]="statusNote" maxlength="200" placeholder="e.g. Parcel dropped off at PEP" />
+              <input
+                matInput
+                [(ngModel)]="statusNote"
+                maxlength="200"
+                placeholder="e.g. Parcel dropped off at PEP"
+              />
             </mat-form-field>
             @if (savingStatus()) {
               <div class="saving"><mat-spinner diameter="18" /> Saving…</div>
             }
             @if (statusSaved()) {
-              <div class="saved"><mat-icon>check_circle</mat-icon> Status updated</div>
+              <div class="saved">
+                <mat-icon>check_circle</mat-icon> Status updated
+              </div>
             }
           </mat-card>
         </div>
@@ -376,7 +481,7 @@ import { AdminAuthService } from '../../services/admin-auth.service';
         position: relative;
       }
       .hist-item:not(:last-child)::before {
-        content: '';
+        content: "";
         position: absolute;
         left: 8px;
         top: 26px;
@@ -454,16 +559,16 @@ export class AdminOrderDetailComponent {
   history = signal<OrderStatusHistoryRow[]>([]);
   savingStatus = signal(false);
   statusSaved = signal(false);
-  statusNote = '';
+  statusNote = "";
 
   constructor() {
     this.load();
   }
 
   async load(): Promise<void> {
-    const id = this.route.snapshot.paramMap.get('id');
+    const id = this.route.snapshot.paramMap.get("id");
     if (!id) {
-      this.error.set('Order not found');
+      this.error.set("Order not found");
       this.loading.set(false);
       return;
     }
@@ -475,13 +580,15 @@ export class AdminOrderDetailComponent {
         this.data.getStatusHistory(id),
       ]);
       if (!order) {
-        this.error.set('Order not found');
+        this.error.set("Order not found");
       } else {
         this.order.set(order);
         this.history.set(history);
       }
     } catch (e) {
-      this.error.set(e instanceof Error ? e.message : 'Could not load the order');
+      this.error.set(
+        e instanceof Error ? e.message : "Could not load the order",
+      );
     } finally {
       this.loading.set(false);
     }
@@ -497,15 +604,17 @@ export class AdminOrderDetailComponent {
       await this.data.updateOrderStatus(
         current.id,
         status,
-        this.auth.user()?.email ?? 'admin',
+        this.auth.user()?.email ?? "admin",
         this.statusNote,
       );
       this.order.set({ ...current, order_status: status });
-      this.statusNote = '';
+      this.statusNote = "";
       this.statusSaved.set(true);
       await this.load();
     } catch (e) {
-      this.error.set(e instanceof Error ? e.message : 'Could not update the status');
+      this.error.set(
+        e instanceof Error ? e.message : "Could not update the status",
+      );
     } finally {
       this.savingStatus.set(false);
     }
