@@ -264,7 +264,7 @@ Deno.serve(async (req: Request) => {
     const doorDeliveryCost = Number(Deno.env.get("DOOR_DELIVERY_COST"));
     const pepStoreCost = Number(Deno.env.get("PEP_STORE_COST"));
 
-    if ( !Number.isFinite(doorDeliveryCost) || !Number.isFinite(pepStoreCost) ||
+    if (!Number.isFinite(doorDeliveryCost) || !Number.isFinite(pepStoreCost) ||
       doorDeliveryCost < 0 || pepStoreCost < 0
     ) {
       throw new Error("Invalid shipping cost configuration");
@@ -272,6 +272,7 @@ Deno.serve(async (req: Request) => {
 
     const shippingCost = payload.shipping_method === "door_delivery" ? doorDeliveryCost : pepStoreCost;
     const total = subtotal + shippingCost;
+    console.log({shippingCost})
 
     const checkoutToken = generateCheckoutToken();
     const checkoutTokenHash = await hashCheckoutToken(checkoutToken);
