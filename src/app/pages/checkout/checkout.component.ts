@@ -21,13 +21,11 @@ import { MatProgressBarModule } from "@angular/material/progress-bar";
 import { MatCardModule } from "@angular/material/card";
 import { FormsModule } from "@angular/forms";
 
+import { environment } from "@/environments/environment";
 import { CartService } from "@/app/services/cart.service";
 import { PaystackService } from "@/app/services/paystack.service";
 import { CreateOrderPayload, OrderService } from "@/app/services/order.service";
-import {
-  GeoapifyPlace,
-  GeoapifyService,
-} from "@/app/services/geoapify.service";
+import { GeoapifyPlace, GeoapifyService } from "@/app/services/geoapify.service";
 import { MapPickerModalComponent } from "@/app/components/map-picker-modal/map-picker-modal.component";
 
 interface PepStore {
@@ -895,9 +893,10 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     { name: "Pep-Store Bloemfontein", address: "56 Kerk Street, Bloemfontein" },
   ]);
 
-  shippingCost = computed(() =>
-    this.shippingMethod() === "door_delivery" ? 5 : 30,
-  );
+  shippingCost = computed(() => {
+    return this.shippingMethod() === "door_delivery"
+      ? Number(environment.doorDeliveryCost): Number(environment.pepStoreCost);
+  });
   total = computed(() => this.cart.subtotal() + this.shippingCost());
 
   private get isBrowser(): boolean {

@@ -261,7 +261,16 @@ Deno.serve(async (req: Request) => {
     }
 
     const subtotal = orderItems.reduce((sum, item) => sum + item.line_total, 0);
-    const shippingCost = payload.shipping_method === "door_delivery" ? 5 : 30;
+    const doorDeliveryCost = Number(Deno.env.get("DOOR_DELIVERY_COST"));
+    const pepStoreCost = Number(Deno.env.get("PEP_STORE_COST"));
+
+    if ( !Number.isFinite(doorDeliveryCost) || !Number.isFinite(pepStoreCost) ||
+      doorDeliveryCost < 0 || pepStoreCost < 0
+    ) {
+      throw new Error("Invalid shipping cost configuration");
+    }
+
+    const shippingCost = payload.shipping_method === "door_delivery" ? doorDeliveryCost : pepStoreCost;
     const total = subtotal + shippingCost;
 
     const checkoutToken = generateCheckoutToken();

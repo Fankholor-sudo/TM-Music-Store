@@ -7,6 +7,8 @@ const config = {
   supabaseAnonKey: process.env.SUPABASE_ANON_KEY,
   paystackPublicKey: process.env.PAYSTACK_PUBLIC_KEY,
   geoapifyKey: process.env.GEOAPIFY_KEY,
+  doorDeliveryCost: Number(process.env.DOOR_DELIVERY_COST),
+  pepStoreCost: Number(process.env.PEP_STORE_COST),
 };
 
 for (const [name, value] of Object.entries(config)) {
